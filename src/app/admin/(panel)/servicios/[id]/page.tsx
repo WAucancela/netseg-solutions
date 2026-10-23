@@ -34,6 +34,7 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
           activo: servicio.activo,
           orden: servicio.orden,
           items: servicio.items.map((i) => i.texto),
+          imagenUrl: servicio.imagenUrl,
         }}
       />
     </div>

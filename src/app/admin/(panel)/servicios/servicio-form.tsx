@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CATEGORIA_OPCIONES } from "@/lib/taxonomia";
 import type { ServicioFormState } from "./actions";
 
@@ -14,6 +14,7 @@ type ServicioInicial = {
   activo: boolean;
   orden: number;
   items: string[];
+  imagenUrl: string | null;
 };
 
 export function ServicioForm({
@@ -24,9 +25,64 @@ export function ServicioForm({
   inicial?: ServicioInicial;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [preview, setPreview] = useState<string | null>(inicial?.imagenUrl ?? null);
+  const [quitarImagen, setQuitarImagen] = useState(false);
+
+  function onImagenChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPreview(URL.createObjectURL(file));
+      setQuitarImagen(false);
+    }
+  }
 
   return (
     <form action={formAction} className="admin-card">
+      <div className="field">
+        <label>Foto del servicio</label>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div
+            style={{
+              width: 120,
+              height: 80,
+              borderRadius: 10,
+              border: "1px solid var(--border)",
+              background: "var(--surface-2)",
+              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            {preview && !quitarImagen ? (
+              // eslint-disable-next-line @next/next/no-img-element -- previsualización de archivo local (blob: URL) o imagen remota en Vercel Blob
+              <img src={preview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <span style={{ color: "var(--muted)", fontSize: ".72rem", textAlign: "center", padding: 6 }}>Sin foto</span>
+            )}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <input id="imagen" name="imagen" type="file" accept="image/*" onChange={onImagenChange} />
+            {inicial?.imagenUrl && (
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".8rem", color: "var(--muted)" }}>
+                <input
+                  type="checkbox"
+                  name="quitarImagen"
+                  checked={quitarImagen}
+                  onChange={(e) => {
+                    setQuitarImagen(e.target.checked);
+                    if (e.target.checked) setPreview(null);
+                    else setPreview(inicial.imagenUrl);
+                  }}
+                />
+                Quitar foto actual
+              </label>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="row2">
         <div className="field">
           <label htmlFor="nombre">Nombre</label>

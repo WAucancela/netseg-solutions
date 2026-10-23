@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { crearProspecto, type ProspectoFormState } from "@/app/actions/prospectos";
 import { ClockIcon, MailIcon, PhoneIcon, PinIcon } from "./icons";
+import { Reveal } from "./reveal";
 
 const initialState: ProspectoFormState = { ok: false, message: "" };
 
@@ -27,14 +28,14 @@ export function ContactSection({ servicios }: { servicios: { slug: string; nombr
   return (
     <section id="contacto">
       <div className="wrap">
-        <div className="section-head">
+        <Reveal className="section-head">
           <span className="eyebrow">Contacto</span>
           <h2>Cuéntanos del sitio y te enviamos un alcance técnico.</h2>
           <p className="lede">Completa el formulario y nuestro equipo revisa tu solicitud, o escríbenos directo por los medios de abajo.</p>
-        </div>
+        </Reveal>
 
         <div className="contact-wrap">
-          <div className="card-list">
+          <Reveal className="card-list">
             <div className="ccard">
               <div className="l">
                 <span className="icon">
@@ -92,8 +93,9 @@ export function ContactSection({ servicios }: { servicios: { slug: string; nombr
                 </span>
               </div>
             </div>
-          </div>
+          </Reveal>
 
+          <Reveal delay={120}>
           <form className="form-card" action={formAction}>
             <div className="row2">
               <div className="field">
@@ -146,6 +148,7 @@ export function ContactSection({ servicios }: { servicios: { slug: string; nombr
               )}
             </div>
           </form>
+          </Reveal>
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { CheckIcon } from "./icons";
+import { Reveal } from "./reveal";
 
 const RAZONES = [
   "Planos as-built entregados al cierre de cada proyecto",
@@ -12,7 +13,7 @@ export function WhySection() {
   return (
     <section id="nosotros" className="alt-surface">
       <div className="wrap why">
-        <div>
+        <Reveal>
           <span className="eyebrow">Por qué NetSeg</span>
           <h2 style={{ fontSize: "clamp(1.5rem,2.6vw,1.9rem)", marginTop: 10, marginBottom: 20, letterSpacing: "-.01em" }}>
             Rigor técnico, no solo instalación.
@@ -25,15 +26,15 @@ export function WhySection() {
               </li>
             ))}
           </ul>
-        </div>
-        <div className="why-panel">
+        </Reveal>
+        <Reveal delay={150} className="why-panel">
           <span className="eyebrow">Enfoque</span>
           <blockquote>
             &ldquo;Un sistema de seguridad es tan bueno como la red que lo sostiene — por eso diseñamos ambos
             juntos, desde el primer diagnóstico.&rdquo;
           </blockquote>
           <p className="attrib">Principio de diseño de NetSeg Solutions</p>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

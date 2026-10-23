@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckIcon, InfoIcon } from "./icons";
+import { Reveal } from "./reveal";
 
 type PaqueteConItems = {
   id: string;
@@ -21,53 +22,55 @@ export function PackagesSection({ paquetes }: { paquetes: PaqueteConItems[] }) {
   return (
     <section id="productos" className="alt-surface">
       <div className="wrap">
-        <div className="section-head">
+        <Reveal className="section-head">
           <span className="eyebrow">Productos</span>
           <h2>Paquetes de solución según el tamaño de tu sitio.</h2>
           <p className="lede">
             Cada paquete combina equipos, cableado y horas de instalación. El alcance final se ajusta tras el
             diagnóstico técnico; la cotización siempre es a medida.
           </p>
-        </div>
+        </Reveal>
 
         <div className="tier-grid">
-          {paquetes.map((p) => {
+          {paquetes.map((p, i) => {
             const precio = formatPrecio(p.precioDesde);
             const cardClass = ["tier-card", p.destacado && "featured", p.premium && "premium"]
               .filter(Boolean)
               .join(" ");
             return (
-              <article className={cardClass} key={p.id}>
-                {p.destacado && <span className="tier-badge">Más solicitado</span>}
-                {p.premium && <span className="tier-badge dark">A la medida</span>}
-                <span className="tier-name">{p.nombre}</span>
-                {precio ? (
-                  <span className="tier-price">
-                    {precio}
-                    <span className="per">instalación desde</span>
-                  </span>
-                ) : (
-                  <span className="tier-price custom">Cotización personalizada</span>
-                )}
-                {p.notaPrecio && <span className="tier-price-note">{p.notaPrecio}</span>}
-                <p className="tier-scope">{p.descripcionAlcance}</p>
-                <ul className="tier-list">
-                  {p.items.map((item) => (
-                    <li key={item.id}>
-                      <CheckIcon size={16} />
-                      {item.texto}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="#contacto" className={`btn ${p.destacado ? "btn-primary" : "btn-ghost"}`}>
-                  Cotizar {p.nombre}
-                </Link>
-              </article>
+              <Reveal delay={i * 80} key={p.id}>
+                <article className={cardClass}>
+                  {p.destacado && <span className="tier-badge">Más solicitado</span>}
+                  {p.premium && <span className="tier-badge dark">A la medida</span>}
+                  <span className="tier-name">{p.nombre}</span>
+                  {precio ? (
+                    <span className="tier-price">
+                      {precio}
+                      <span className="per">instalación desde</span>
+                    </span>
+                  ) : (
+                    <span className="tier-price custom">Cotización personalizada</span>
+                  )}
+                  {p.notaPrecio && <span className="tier-price-note">{p.notaPrecio}</span>}
+                  <p className="tier-scope">{p.descripcionAlcance}</p>
+                  <ul className="tier-list">
+                    {p.items.map((item) => (
+                      <li key={item.id}>
+                        <CheckIcon size={16} />
+                        {item.texto}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="#contacto" className={`btn ${p.destacado ? "btn-primary" : "btn-ghost"}`}>
+                    Cotizar {p.nombre}
+                  </Link>
+                </article>
+              </Reveal>
             );
           })}
         </div>
 
-        <div className="secaas-banner">
+        <Reveal className="secaas-banner">
           <span className="icon">
             <InfoIcon />
           </span>
@@ -76,7 +79,7 @@ export function PackagesSection({ paquetes }: { paquetes: PaqueteConItems[] }) {
             como Servicio (SECaaS): pagas una mensualidad que incluye equipo, instalación y soporte, sin inversión
             inicial.
           </p>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

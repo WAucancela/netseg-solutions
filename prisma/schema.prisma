@@ -38,6 +38,7 @@ model Servicio {
   nombre      String
   categoria   String
   descripcion String
+  imagenUrl   String?
   destacado   Boolean        @default(true)
   orden       Int            @default(0)
   activo      Boolean        @default(true)

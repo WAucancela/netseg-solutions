@@ -1,4 +1,5 @@
 import { CheckIcon } from "./icons";
+import { CountUp } from "./count-up";
 
 export function Hero() {
   return (
@@ -15,15 +16,15 @@ export function Hero() {
         </defs>
         <rect width="1200" height="600" fill="url(#grid)" />
         <g stroke="var(--accent)" strokeWidth="1.4" fill="none" opacity=".3">
-          <path d="M0 420 L260 420 L300 380 L520 380" />
-          <path d="M120 600 L120 460 L220 380 L220 260" />
-          <path d="M900 0 L900 140 L1020 220 L1200 220" />
+          <path className="hero-line" style={{ animationDelay: "0ms" }} d="M0 420 L260 420 L300 380 L520 380" />
+          <path className="hero-line" style={{ animationDelay: "180ms" }} d="M120 600 L120 460 L220 380 L220 260" />
+          <path className="hero-line" style={{ animationDelay: "360ms" }} d="M900 0 L900 140 L1020 220 L1200 220" />
         </g>
         <g fill="var(--accent)" opacity=".5">
-          <circle cx="260" cy="420" r="4" />
-          <circle cx="520" cy="380" r="4" />
-          <circle cx="220" cy="260" r="4" />
-          <circle cx="1020" cy="220" r="4" />
+          <circle className="hero-node" style={{ animationDelay: "650ms" }} cx="260" cy="420" r="4" />
+          <circle className="hero-node" style={{ animationDelay: "780ms" }} cx="520" cy="380" r="4" />
+          <circle className="hero-node" style={{ animationDelay: "830ms" }} cx="220" cy="260" r="4" />
+          <circle className="hero-node" style={{ animationDelay: "960ms" }} cx="1020" cy="220" r="4" />
         </g>
         <rect width="1200" height="600" fill="url(#fade)" />
       </svg>
@@ -72,7 +73,9 @@ export function Hero() {
           <div className="status-rows">
             <div className="r">
               <span className="k">Cámaras IP activas</span>
-              <span className="v ok mono">24 / 24</span>
+              <span className="v ok mono">
+                <CountUp to={24} /> / 24
+              </span>
             </div>
             <div className="r">
               <span className="k">Enlace troncal de fibra</span>
@@ -82,9 +85,14 @@ export function Hero() {
               <span className="k">Control de acceso</span>
               <span className="v ok mono">3 zonas · sincronizado</span>
             </div>
-            <div className="r">
-              <span className="k">Respaldo de grabación</span>
-              <span className="v warn mono">en curso · 82%</span>
+            <div className="r r-progress">
+              <div className="r-progress-top">
+                <span className="k">Respaldo de grabación</span>
+                <span className="v warn mono">en curso · 82%</span>
+              </div>
+              <div className="mini-bar">
+                <span className="mini-bar-fill" />
+              </div>
             </div>
             <div className="r">
               <span className="k">Último mantenimiento</span>

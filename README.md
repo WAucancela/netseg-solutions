@@ -212,6 +212,22 @@ repo a Git para que despliegue solo en cada push) y, si vas a usar Facturación/
 Si en algún momento quieres regenerar las credenciales de producción (contraseña de la base de datos,
 `SESSION_SECRET` o la clave del admin), avisa y se rotan — no hay que recrear el proyecto.
 
+### Keep-alive de la base de datos (Supabase free tier)
+
+El plan gratuito de Supabase **pausa el proyecto automáticamente tras ~7 días sin actividad** (ya pasó una
+vez: el sitio devolvía 500 en todas las páginas que leen de la base hasta reactivarlo a mano). Para que no
+se repita, hay un Cron Job de Vercel (`vercel.json`) que golpea `/api/cron/keep-alive`
+(`src/app/api/cron/keep-alive/route.ts`) cada 3 días — una consulta trivial (`SELECT 1`) que mantiene el
+proyecto activo sin esperar tráfico real.
+
+El endpoint solo responde a invocaciones de Vercel: valida el header `Authorization: Bearer $CRON_SECRET`
+que Vercel agrega solo si existe la variable `CRON_SECRET` en el proyecto. **Falta configurarla en
+Production** (`vercel env add CRON_SECRET` o desde el dashboard) — sin ella, el cron corre pero el endpoint
+devuelve 401 y no llega a tocar la base.
+
+Si el tráfico real del sitio ya es constante (clientes/admins entrando seguido), este cron deja de ser
+necesario; si prefieres no depender de esto, la alternativa es subir el proyecto de Supabase a Pro.
+
 ## Qué quedó fuera de este alcance (a propósito)
 
 - **Las 9 calculadoras de costo de InfraControl** (`lib/costo-solucion-*.ts`). Son TypeScript puro sin

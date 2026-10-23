@@ -1,8 +1,12 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { put, del } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
+
+const IMAGEN_MAX_BYTES = 5 * 1024 * 1024;
 
 function slugify(texto: string) {
   return texto
@@ -35,12 +39,39 @@ export async function guardarServicio(
   const orden = Number(formData.get("orden") ?? 0);
   const itemsRaw = String(formData.get("items") ?? "");
   const items = parseItems(itemsRaw);
+  const imagenFile = formData.get("imagen");
+  const quitarImagen = formData.get("quitarImagen") === "on";
 
   if (!nombre || !categoria || !descripcion) {
     return { error: "Nombre, categoría y descripción son obligatorios" };
   }
 
+  let nuevaImagenUrl: string | null | undefined;
+
+  if (imagenFile instanceof File && imagenFile.size > 0) {
+    if (!imagenFile.type.startsWith("image/")) {
+      return { error: "El archivo de imagen debe ser una imagen (JPG, PNG, WEBP...)" };
+    }
+    if (imagenFile.size > IMAGEN_MAX_BYTES) {
+      return { error: "La imagen no puede superar los 5 MB" };
+    }
+    const ext = imagenFile.name.includes(".") ? imagenFile.name.split(".").pop() : "jpg";
+    const blob = await put(`servicios/${randomUUID()}.${ext}`, imagenFile, {
+      access: "public",
+      addRandomSuffix: false,
+    });
+    nuevaImagenUrl = blob.url;
+  } else if (quitarImagen) {
+    nuevaImagenUrl = null;
+  }
+
+  let imagenAnterior: string | null = null;
+
   if (id) {
+    if (nuevaImagenUrl !== undefined) {
+      const actual = await prisma.servicio.findUnique({ where: { id }, select: { imagenUrl: true } });
+      imagenAnterior = actual?.imagenUrl ?? null;
+    }
     await prisma.$transaction([
       prisma.servicioItem.deleteMany({ where: { servicioId: id } }),
       prisma.servicio.update({
@@ -52,6 +83,7 @@ export async function guardarServicio(
           destacado,
           activo,
           orden,
+          ...(nuevaImagenUrl !== undefined ? { imagenUrl: nuevaImagenUrl } : {}),
           items: { create: items.map((texto, orden) => ({ texto, orden })) },
         },
       }),
@@ -67,9 +99,14 @@ export async function guardarServicio(
         destacado,
         activo,
         orden,
+        imagenUrl: nuevaImagenUrl ?? null,
         items: { create: items.map((texto, orden) => ({ texto, orden })) },
       },
     });
+  }
+
+  if (imagenAnterior && imagenAnterior !== nuevaImagenUrl) {
+    await del(imagenAnterior).catch(() => {});
   }
 
   revalidatePath("/admin/servicios");
@@ -78,7 +115,10 @@ export async function guardarServicio(
 }
 
 export async function eliminarServicio(id: string) {
-  await prisma.servicio.delete({ where: { id } });
+  const servicio = await prisma.servicio.delete({ where: { id } });
+  if (servicio.imagenUrl) {
+    await del(servicio.imagenUrl).catch(() => {});
+  }
   revalidatePath("/admin/servicios");
   revalidatePath("/");
   redirect("/admin/servicios");

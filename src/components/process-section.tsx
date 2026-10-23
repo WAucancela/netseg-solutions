@@ -1,3 +1,5 @@
+import { Reveal } from "./reveal";
+
 const PASOS = [
   {
     num: "01",
@@ -25,17 +27,19 @@ export function ProcessSection() {
   return (
     <section id="proceso">
       <div className="wrap">
-        <div className="section-head">
+        <Reveal className="section-head">
           <span className="eyebrow">Proceso</span>
           <h2>De la visita técnica al soporte continuo.</h2>
-        </div>
+        </Reveal>
         <div className="process">
-          {PASOS.map((p) => (
-            <div className="pstep" key={p.num}>
-              <span className="num mono">{p.num}</span>
-              <h3>{p.titulo}</h3>
-              <p>{p.texto}</p>
-            </div>
+          {PASOS.map((p, i) => (
+            <Reveal delay={i * 90} key={p.num}>
+              <div className="pstep">
+                <span className="num mono">{p.num}</span>
+                <h3>{p.titulo}</h3>
+                <p>{p.texto}</p>
+              </div>
+            </Reveal>
           ))}
         </div>
       </div>
