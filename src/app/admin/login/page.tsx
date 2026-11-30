@@ -55,9 +55,47 @@ function LoginForm() {
   );
 }
 
+function LoginFormFallback() {
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        background: "var(--bg)",
+        position: "relative",
+        padding: 16,
+      }}
+    >
+      <div className="form-card" style={{ width: "100%", maxWidth: 360 }}>
+        <div className="foot-brand" style={{ marginBottom: 20 }}>
+          <span className="brand-mark" aria-hidden="true">
+            <BrandMarkIcon />
+          </span>
+          NetSeg Solutions
+        </div>
+        <p className="lede" style={{ marginBottom: 20, fontSize: ".92rem" }}>
+          Panel de administración
+        </p>
+        <div className="field">
+          <label htmlFor="email">Correo</label>
+          <input id="email" type="email" disabled />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Contraseña</label>
+          <input id="password" type="password" disabled />
+        </div>
+        <button className="btn btn-primary" type="button" disabled style={{ width: "100%", marginTop: 6 }}>
+          Ingresar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminLoginPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<LoginFormFallback />}>
       <LoginForm />
     </Suspense>
   );
