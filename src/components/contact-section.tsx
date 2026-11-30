@@ -144,7 +144,7 @@ export function ContactSection({ servicios }: { servicios: { slug: string; nombr
                 {isPending ? "Enviando..." : "Enviar solicitud"}
               </button>
               {state.message && (
-                <span className={`form-note ${state.ok ? "ok" : "error"}`}>{state.message}</span>
+                <span className={`form-note ${state.ok ? "ok" : "error"}`} role="status">{state.message}</span>
               )}
             </div>
           </form>

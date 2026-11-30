@@ -34,7 +34,7 @@ export function ServicesSection({ servicios }: { servicios: ServicioConItems[] }
                 {s.imagenUrl ? (
                   <div className="svc-photo">
                     {/* eslint-disable-next-line @next/next/no-img-element -- foto subida a Vercel Blob, tamaño y dominio variables */}
-                    <img src={s.imagenUrl} alt="" />
+                    <img src={s.imagenUrl} alt={s.nombre} />
                     <span className="svc-icon">
                       <ServiceIcon slug={s.slug} />
                     </span>

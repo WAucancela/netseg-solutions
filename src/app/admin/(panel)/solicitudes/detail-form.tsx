@@ -58,7 +58,7 @@ export function SolicitudDetailForm({
         <button type="button" className="btn btn-primary btn-sm" onClick={onGuardarNotas} disabled={isPending}>
           Guardar notas
         </button>
-        {savedNotas && <span className="form-note ok">Guardado</span>}
+        {savedNotas && <span className="form-note ok" role="status">Guardado</span>}
       </div>
     </div>
   );

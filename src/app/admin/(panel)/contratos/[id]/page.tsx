@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { guardarContrato, eliminarContrato } from "../actions";
 import { ContratoForm } from "../contrato-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,9 @@ export default async function EditarContratoPage({ params }: { params: Promise<{
       <div className="admin-page-head">
         <h1>{contrato.clienteNombre}</h1>
         <form action={eliminarContrato.bind(null, contrato.id)}>
-          <button type="submit" className="btn btn-ghost btn-sm">
+          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este contrato? Esta acción no se puede deshacer.">
             <TrashIcon /> Eliminar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
       <ContratoForm

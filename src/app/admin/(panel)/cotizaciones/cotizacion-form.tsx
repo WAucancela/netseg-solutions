@@ -95,7 +95,7 @@ export function CotizacionForm({
       <input type="hidden" name="cronogramaJson" value={JSON.stringify(cronograma)} />
 
       {esNuevaVersion && (
-        <p className="form-note" style={{ marginBottom: 14, color: "var(--accent)" }}>
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--accent)" }}>
           Esta cotización ya fue enviada. Al guardar se crea una <strong>nueva versión</strong> — la actual queda
           congelada tal cual se envió.
         </p>
@@ -314,7 +314,7 @@ export function CotizacionForm({
         <textarea id="notas" name="notas" defaultValue={inicial?.notas ?? ""} rows={2} />
       </div>
 
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : esNuevaVersion ? "Guardar como nueva versión" : "Guardar cotización"}

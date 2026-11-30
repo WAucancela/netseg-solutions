@@ -37,7 +37,7 @@ function LoginForm() {
           <label htmlFor="password">Contraseña</label>
           <input id="password" name="password" type="password" required />
         </div>
-        {state.error && <p className="form-note error">{state.error}</p>}
+        {state.error && <p className="form-note error" role="status">{state.error}</p>}
         <button className="btn btn-primary" type="submit" disabled={isPending} style={{ width: "100%", marginTop: 6 }}>
           {isPending ? "Ingresando..." : "Ingresar"}
         </button>

@@ -47,7 +47,11 @@ export function ChecklistList({ items }: { items: ItemRow[] }) {
             type="button"
             className="btn btn-ghost btn-sm"
             disabled={isPending}
-            onClick={() => startTransition(() => eliminarChecklistItem(item.id))}
+            onClick={() => {
+              if (confirm("¿Quitar este punto del checklist?")) {
+                startTransition(() => eliminarChecklistItem(item.id));
+              }
+            }}
           >
             Quitar
           </button>

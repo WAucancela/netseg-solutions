@@ -6,6 +6,7 @@ import { ProspectoForm } from "./prospecto-form";
 import { ProspectoDetailForm } from "./detail-form";
 import { ConvertirForm } from "./convertir-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,9 @@ export default async function ProspectoDetailPage({ params }: { params: Promise<
       <div className="admin-page-head">
         <h1>{prospecto.nombre}</h1>
         <form action={eliminarProspecto.bind(null, prospecto.id)}>
-          <button type="submit" className="btn btn-ghost btn-sm">
+          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este prospecto? Esta acción no se puede deshacer.">
             <TrashIcon /> Eliminar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 

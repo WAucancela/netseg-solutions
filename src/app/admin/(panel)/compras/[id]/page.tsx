@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { guardarCompra, eliminarCompra, marcarRecibida } from "../actions";
 import { CompraForm } from "../compra-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,9 @@ export default async function CompraDetailPage({ params }: { params: Promise<{ i
           )}
           {!recibida && (
             <form action={eliminarCompra.bind(null, orden.id)}>
-              <button type="submit" className="btn btn-ghost btn-sm">
+              <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta orden de compra? Esta acción no se puede deshacer.">
                 <TrashIcon /> Eliminar
-              </button>
+              </ConfirmSubmitButton>
             </form>
           )}
         </div>

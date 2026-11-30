@@ -62,7 +62,7 @@ export function TareaForm({
         <label htmlFor="descripcion">Descripción</label>
         <textarea id="descripcion" name="descripcion" rows={2} />
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
       <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
         {isPending ? "Agregando..." : "Agregar tarea"}
       </button>

@@ -36,7 +36,7 @@ export function MargenDefaultForm({ margenDefaultPct }: { margenDefaultPct: numb
           </button>
         </form>
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
     </div>
   );
 }

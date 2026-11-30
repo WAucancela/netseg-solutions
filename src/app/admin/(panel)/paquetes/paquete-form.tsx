@@ -78,7 +78,7 @@ export function PaqueteForm({
         </label>
       </div>
 
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar paquete"}

@@ -36,7 +36,7 @@ export function ProducirForm({ productoId }: { productoId: string }) {
           </button>
         </div>
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { eliminarTarea } from "../../../actions";
 import { ChecklistList } from "@/components/checklist-list";
 import { ChecklistForm } from "@/components/checklist-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +31,9 @@ export default async function TareaDetailPage({
       <div className="admin-page-head">
         <h1>{tarea.titulo}</h1>
         <form action={eliminarTarea.bind(null, tarea.id, proyectoId)}>
-          <button type="submit" className="btn btn-ghost btn-sm">
+          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta tarea? Esta acción no se puede deshacer.">
             <TrashIcon /> Eliminar tarea
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 

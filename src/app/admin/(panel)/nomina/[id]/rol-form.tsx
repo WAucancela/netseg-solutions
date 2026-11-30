@@ -47,7 +47,7 @@ export function RolForm({ empleadoId }: { empleadoId: string }) {
         <label htmlFor="impuestoRenta">Impuesto a la renta ($, confirmar con contador)</label>
         <input id="impuestoRenta" name="impuestoRenta" type="number" step="0.01" defaultValue={0} />
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
       <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
         {isPending ? "Calculando..." : "Generar rol de pagos"}
       </button>

@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { cerrarSesion } from "../logout-action";
 import { AdminNav } from "@/components/admin-nav";
+import { AdminSidebarToggle } from "@/components/admin-sidebar-toggle";
 import { BrandMarkIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -9,8 +10,17 @@ export default async function AdminPanelLayout({ children }: { children: React.R
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
+      <div className="admin-topbar">
         <div className="admin-brand">
+          <span className="brand-mark" aria-hidden="true">
+            <BrandMarkIcon />
+          </span>
+          NetSeg Admin
+        </div>
+        <AdminSidebarToggle />
+      </div>
+      <aside className="admin-sidebar" id="admin-sidebar">
+        <div className="admin-brand admin-brand-desktop">
           <span className="brand-mark" aria-hidden="true">
             <BrandMarkIcon />
           </span>

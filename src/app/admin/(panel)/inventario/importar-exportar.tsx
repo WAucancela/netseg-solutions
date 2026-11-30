@@ -42,10 +42,10 @@ export function ImportarExportarProductos() {
         </button>
       </form>
 
-      {state.mensaje && <p className="form-note ok">{state.mensaje}</p>}
+      {state.mensaje && <p className="form-note ok" role="status">{state.mensaje}</p>}
       {state.errores.length > 0 && (
         <div style={{ marginTop: 8 }}>
-          <p className="form-note error" style={{ marginBottom: 4 }}>
+          <p className="form-note error" role="status" style={{ marginBottom: 4 }}>
             {state.mensaje ? "Avisos:" : "No se importó nada:"}
           </p>
           <ul style={{ fontSize: ".8rem", color: "var(--muted)", paddingLeft: 18, margin: 0 }}>

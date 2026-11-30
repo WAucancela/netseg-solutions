@@ -19,7 +19,7 @@ export function GenerarButton({ facturaId }: { facturaId: string }) {
       <button type="button" className="btn btn-primary btn-sm" onClick={onClick} disabled={isPending}>
         {isPending ? "Generando..." : "Generar XML y clave de acceso"}
       </button>
-      {error && <p className="form-note error">{error}</p>}
+      {error && <p className="form-note error" role="status">{error}</p>}
     </div>
   );
 }

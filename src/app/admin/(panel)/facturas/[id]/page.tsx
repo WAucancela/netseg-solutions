@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { eliminarFactura, anularFactura } from "../actions";
 import { GenerarButton } from "./generar-button";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { getEmisorConfig } from "@/lib/sri";
 
 export const dynamic = "force-dynamic";
@@ -34,9 +35,9 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
           )}
           {factura.estado === "BORRADOR" && (
             <form action={eliminarFactura.bind(null, factura.id)}>
-              <button type="submit" className="btn btn-ghost btn-sm">
+              <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta factura? Esta acción no se puede deshacer.">
                 <TrashIcon /> Eliminar
-              </button>
+              </ConfirmSubmitButton>
             </form>
           )}
         </div>
@@ -109,7 +110,7 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
         <div className="admin-card" style={{ marginTop: 16 }}>
           <h2 style={{ fontSize: "1rem", marginBottom: 8 }}>Generar comprobante</h2>
           {!emisorConfigurado && (
-            <p className="form-note error" style={{ marginBottom: 10 }}>
+            <p className="form-note error" role="status" style={{ marginBottom: 10 }}>
               Falta configurar NETSEG_RUC (y los demás datos del emisor) en las variables de entorno.
             </p>
           )}

@@ -39,7 +39,7 @@ export function AjusteForm({ productoId }: { productoId: string }) {
         <label htmlFor="motivo">Motivo</label>
         <input id="motivo" name="motivo" type="text" placeholder="Instalación proyecto X, conteo mensual, merma..." />
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
       <button className="btn btn-ghost btn-sm" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Registrar movimiento"}
       </button>

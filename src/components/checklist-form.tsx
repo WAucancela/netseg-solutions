@@ -23,7 +23,7 @@ export function ChecklistForm({ tareaId }: { tareaId: string }) {
         <label htmlFor="items">Agregar puntos (uno por línea, inician en amarillo)</label>
         <textarea id="items" name="items" rows={3} placeholder={"Cableado certificado\nEquipos etiquetados\nCliente capacitado en el uso"} />
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
       <button className="btn btn-ghost btn-sm" type="submit" disabled={isPending}>
         {isPending ? "Agregando..." : "Agregar al checklist"}
       </button>

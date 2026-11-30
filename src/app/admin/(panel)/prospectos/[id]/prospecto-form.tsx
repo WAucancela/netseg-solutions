@@ -49,7 +49,7 @@ export function ProspectoForm({ id, inicial }: { id: string; inicial: ProspectoI
         <textarea id="mensaje" name="mensaje" defaultValue={inicial.mensaje ?? ""} rows={3} />
       </div>
 
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar prospecto"}

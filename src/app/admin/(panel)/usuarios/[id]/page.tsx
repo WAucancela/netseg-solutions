@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { guardarUsuario, eliminarUsuario } from "../actions";
 import { UsuarioForm } from "../usuario-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +24,9 @@ export default async function EditarUsuarioPage({ params }: { params: Promise<{ 
         <h1>{usuario.nombre}</h1>
         {!esUnoMismo && (
           <form action={eliminarUsuario.bind(null, usuario.id)}>
-            <button type="submit" className="btn btn-ghost btn-sm">
+            <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este usuario? Esta acción no se puede deshacer.">
               <TrashIcon /> Eliminar
-            </button>
+            </ConfirmSubmitButton>
           </form>
         )}
       </div>

@@ -31,7 +31,11 @@ export function RolRowActions({
         type="button"
         className="btn btn-ghost btn-sm"
         disabled={isPending}
-        onClick={() => startTransition(() => eliminarRolPagos(rolId, empleadoId))}
+        onClick={() => {
+          if (confirm("¿Quitar este rol de pagos? Esta acción no se puede deshacer.")) {
+            startTransition(() => eliminarRolPagos(rolId, empleadoId));
+          }
+        }}
       >
         Quitar
       </button>

@@ -5,6 +5,7 @@ import { ProyectoForm } from "../proyecto-form";
 import { TareaForm } from "./tarea-form";
 import { TareaList } from "./tarea-list";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,9 @@ export default async function ProyectoDetailPage({ params }: { params: Promise<{
       <div className="admin-page-head">
         <h1>{proyecto.nombre}</h1>
         <form action={eliminarProyecto.bind(null, proyecto.id)}>
-          <button type="submit" className="btn btn-ghost btn-sm">
+          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este proyecto? Esta acción no se puede deshacer.">
             <TrashIcon /> Eliminar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 

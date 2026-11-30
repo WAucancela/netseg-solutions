@@ -1,8 +1,21 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { BrandMarkIcon } from "./icons";
+import { BrandMarkIcon, MenuIcon, CloseIcon } from "./icons";
 import { ThemeToggle } from "./theme-toggle";
 
+const LINKS = [
+  { href: "#servicios", label: "Servicios" },
+  { href: "#productos", label: "Productos" },
+  { href: "#proceso", label: "Proceso" },
+  { href: "#nosotros", label: "Nosotros" },
+  { href: "#contacto", label: "Contacto" },
+];
+
 export function Nav() {
+  const [open, setOpen] = useState(false);
+
   return (
     <nav className="nav">
       <div className="wrap nav-row">
@@ -12,18 +25,28 @@ export function Nav() {
           </span>
           NetSeg Solutions
         </div>
-        <div className="nav-links">
-          <Link href="#servicios">Servicios</Link>
-          <Link href="#productos">Productos</Link>
-          <Link href="#proceso">Proceso</Link>
-          <Link href="#nosotros">Nosotros</Link>
-          <Link href="#contacto">Contacto</Link>
+        <div id="nav-links" className={`nav-links${open ? " open" : ""}`}>
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
+              {l.label}
+            </Link>
+          ))}
         </div>
         <div className="nav-actions">
           <ThemeToggle />
           <Link href="#contacto" className="btn btn-primary btn-sm nav-cta">
             Solicitar cotización
           </Link>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={open}
+            aria-controls="nav-links"
+            aria-label={open ? "Cerrar menú" : "Abrir menú"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <CloseIcon /> : <MenuIcon />}
+          </button>
         </div>
       </div>
     </nav>

@@ -5,6 +5,7 @@ import { EmpleadoForm } from "../empleado-form";
 import { RolForm } from "./rol-form";
 import { RolRowActions } from "./rol-row-actions";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,9 @@ export default async function EmpleadoDetailPage({ params }: { params: Promise<{
           {empleado.nombres} {empleado.apellidos}
         </h1>
         <form action={eliminarEmpleado.bind(null, empleado.id)}>
-          <button type="submit" className="btn btn-ghost btn-sm">
+          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este empleado? Esta acción no se puede deshacer.">
             <TrashIcon /> Eliminar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 

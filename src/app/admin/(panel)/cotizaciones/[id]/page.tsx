@@ -5,6 +5,7 @@ import { guardarCotizacion, eliminarCotizacion } from "../actions";
 import { crearFacturaDesdeCotizacion } from "../../facturas/actions";
 import { CotizacionForm } from "../cotizacion-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { parseCronograma } from "@/lib/cronograma";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +52,9 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
             )
           )}
           <form action={eliminarCotizacion.bind(null, cotizacion.id)}>
-            <button type="submit" className="btn btn-ghost btn-sm">
+            <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta cotización? Esta acción no se puede deshacer.">
               <TrashIcon /> Eliminar
-            </button>
+            </ConfirmSubmitButton>
           </form>
         </div>
       </div>
@@ -79,7 +80,7 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
       )}
 
       {!esUltimaVersion && (
-        <p className="form-note" style={{ marginBottom: 14, color: "var(--muted)" }}>
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>
           Esta es la versión v{cotizacion.version}, no la más reciente. Se muestra tal como se envió — para seguir
           cotizando, abre la última versión de la lista de arriba.
         </p>

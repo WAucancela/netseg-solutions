@@ -34,6 +34,7 @@ export function ConvertirForm({ prospectoId, nombreSugerido }: { prospectoId: st
           {mensajeRuc && (
             <p
               className={`form-note ${estadoRuc === "error" ? "error" : estadoRuc === "encontrado" ? "ok" : ""}`}
+              role="status"
               style={{ margin: "4px 0 0" }}
             >
               {mensajeRuc}
@@ -52,7 +53,7 @@ export function ConvertirForm({ prospectoId, nombreSugerido }: { prospectoId: st
           />
         </div>
       </div>
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
       <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
         {isPending ? "Creando..." : "Crear cliente"}
       </button>

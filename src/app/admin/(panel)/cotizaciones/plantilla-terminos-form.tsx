@@ -87,7 +87,7 @@ export function PlantillaTerminosForm({ inicial }: { inicial: PlantillaInicial }
             <textarea id="alcanceTexto" name="alcanceTexto" defaultValue={inicial.alcanceTexto} rows={2} />
           </div>
 
-          {state.error && <p className="form-note error">{state.error}</p>}
+          {state.error && <p className="form-note error" role="status">{state.error}</p>}
 
           <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
             {isPending ? "Guardando..." : "Guardar plantilla"}

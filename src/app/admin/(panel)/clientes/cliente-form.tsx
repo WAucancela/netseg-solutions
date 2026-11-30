@@ -57,6 +57,7 @@ export function ClienteForm({
           {mensajeRuc && (
             <p
               className={`form-note ${estadoRuc === "error" ? "error" : estadoRuc === "encontrado" ? "ok" : ""}`}
+              role="status"
               style={{ margin: "4px 0 0" }}
             >
               {mensajeRuc}
@@ -104,7 +105,7 @@ export function ClienteForm({
         <textarea id="notas" name="notas" defaultValue={inicial?.notas ?? ""} rows={3} />
       </div>
 
-      {state.error && <p className="form-note error">{state.error}</p>}
+      {state.error && <p className="form-note error" role="status">{state.error}</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar cliente"}
