@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoOrdenCompra } from "@/generated/prisma/client";
+import { getSession } from "@/lib/auth";
 
 export type CompraFormState = { error: string };
 
@@ -37,6 +38,9 @@ export async function guardarCompra(
   _prevState: CompraFormState,
   formData: FormData
 ): Promise<CompraFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const proveedorId = String(formData.get("proveedorId") ?? "").trim();
   const fechaRaw = String(formData.get("fecha") ?? "").trim();
   const estado = String(formData.get("estado") ?? "BORRADOR") as EstadoOrdenCompra;
@@ -75,12 +79,18 @@ export async function guardarCompra(
 }
 
 export async function eliminarCompra(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.ordenCompra.delete({ where: { id } });
   revalidatePath("/admin/compras");
   redirect("/admin/compras");
 }
 
 export async function marcarRecibida(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   const orden = await prisma.ordenCompra.findUnique({ where: { id }, include: { lineas: true } });
   if (!orden || orden.estado === "RECIBIDA") return;
 

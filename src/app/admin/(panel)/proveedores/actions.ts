@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
 export type ProveedorFormState = { error: string };
 
@@ -11,6 +12,9 @@ export async function guardarProveedor(
   _prevState: ProveedorFormState,
   formData: FormData
 ): Promise<ProveedorFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const ruc = String(formData.get("ruc") ?? "").trim();
   const contacto = String(formData.get("contacto") ?? "").trim();
@@ -42,6 +46,9 @@ export async function guardarProveedor(
 }
 
 export async function eliminarProveedor(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.proveedor.delete({ where: { id } });
   revalidatePath("/admin/proveedores");
   redirect("/admin/proveedores");

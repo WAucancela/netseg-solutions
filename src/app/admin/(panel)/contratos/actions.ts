@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ModalidadContrato, Periodicidad, EstadoContrato } from "@/generated/prisma/client";
+import { getSession } from "@/lib/auth";
 
 export type ContratoFormState = { error: string };
 
@@ -12,6 +13,9 @@ export async function guardarContrato(
   _prevState: ContratoFormState,
   formData: FormData
 ): Promise<ContratoFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const clienteNombre = String(formData.get("clienteNombre") ?? "").trim();
   const clienteEmail = String(formData.get("clienteEmail") ?? "").trim();
   const clienteTelefono = String(formData.get("clienteTelefono") ?? "").trim();
@@ -57,6 +61,9 @@ export async function guardarContrato(
 }
 
 export async function eliminarContrato(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.contrato.delete({ where: { id } });
   revalidatePath("/admin/contratos");
   redirect("/admin/contratos");

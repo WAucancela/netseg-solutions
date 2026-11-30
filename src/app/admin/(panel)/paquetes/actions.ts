@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
 function slugify(texto: string) {
   return texto
@@ -27,6 +28,9 @@ export async function guardarPaquete(
   _prevState: PaqueteFormState,
   formData: FormData
 ): Promise<PaqueteFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const descripcionAlcance = String(formData.get("descripcionAlcance") ?? "").trim();
   const precioRaw = String(formData.get("precioDesde") ?? "").trim();
@@ -86,6 +90,9 @@ export async function guardarPaquete(
 }
 
 export async function eliminarPaquete(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.paquete.delete({ where: { id } });
   revalidatePath("/admin/paquetes");
   revalidatePath("/");

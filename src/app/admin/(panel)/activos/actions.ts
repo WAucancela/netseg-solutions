@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoActivo } from "@/generated/prisma/client";
+import { getSession } from "@/lib/auth";
 
 export type ActivoFormState = { error: string };
 
@@ -12,6 +13,9 @@ export async function guardarActivo(
   _prevState: ActivoFormState,
   formData: FormData
 ): Promise<ActivoFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const clienteId = String(formData.get("clienteId") ?? "").trim();
   const proyectoId = String(formData.get("proyectoId") ?? "").trim();
   const categoria = String(formData.get("categoria") ?? "").trim();
@@ -63,6 +67,9 @@ export async function guardarActivo(
 }
 
 export async function eliminarActivo(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.activoCliente.delete({ where: { id } });
   revalidatePath("/admin/activos");
   redirect("/admin/activos");

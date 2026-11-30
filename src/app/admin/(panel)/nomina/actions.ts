@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoEmpleado, EstadoRolPagos } from "@/generated/prisma/client";
 import { calcularRolPagos } from "@/lib/nomina";
+import { getSession } from "@/lib/auth";
 
 export type EmpleadoFormState = { error: string };
 
@@ -13,6 +14,9 @@ export async function guardarEmpleado(
   _prevState: EmpleadoFormState,
   formData: FormData
 ): Promise<EmpleadoFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombres = String(formData.get("nombres") ?? "").trim();
   const apellidos = String(formData.get("apellidos") ?? "").trim();
   const cedula = String(formData.get("cedula") ?? "").trim();
@@ -61,6 +65,9 @@ export async function guardarEmpleado(
 }
 
 export async function eliminarEmpleado(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.empleado.delete({ where: { id } });
   revalidatePath("/admin/nomina");
   redirect("/admin/nomina");
@@ -73,6 +80,9 @@ export async function generarRolPagos(
   _prevState: RolPagosFormState,
   formData: FormData
 ): Promise<RolPagosFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const periodo = String(formData.get("periodo") ?? "").trim();
   const horasExtras = Number(formData.get("horasExtras") ?? 0) || 0;
   const otrosIngresos = Number(formData.get("otrosIngresos") ?? 0) || 0;
@@ -117,11 +127,17 @@ export async function generarRolPagos(
 }
 
 export async function actualizarEstadoRol(rolId: string, empleadoId: string, estado: EstadoRolPagos) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.rolPagos.update({ where: { id: rolId }, data: { estado } });
   revalidatePath(`/admin/nomina/${empleadoId}`);
 }
 
 export async function eliminarRolPagos(rolId: string, empleadoId: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.rolPagos.delete({ where: { id: rolId } });
   revalidatePath(`/admin/nomina/${empleadoId}`);
 }

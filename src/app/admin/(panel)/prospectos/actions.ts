@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoProspecto } from "@/generated/prisma/client";
+import { getSession } from "@/lib/auth";
 
 export type ProspectoFormState = { error: string };
 
@@ -12,6 +13,9 @@ export async function guardarProspecto(
   _prevState: ProspectoFormState,
   formData: FormData
 ): Promise<ProspectoFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const empresa = String(formData.get("empresa") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
@@ -39,12 +43,18 @@ export async function guardarProspecto(
 }
 
 export async function eliminarProspecto(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.prospecto.delete({ where: { id } });
   revalidatePath("/admin/prospectos");
   redirect("/admin/prospectos");
 }
 
 export async function actualizarEstadoProspecto(id: string, estado: EstadoProspecto) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.prospecto.update({ where: { id }, data: { estado } });
   revalidatePath("/admin/prospectos");
   revalidatePath(`/admin/prospectos/${id}`);
@@ -52,6 +62,9 @@ export async function actualizarEstadoProspecto(id: string, estado: EstadoProspe
 }
 
 export async function guardarNotasProspecto(id: string, notasInternas: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.prospecto.update({ where: { id }, data: { notasInternas } });
   revalidatePath(`/admin/prospectos/${id}`);
 }

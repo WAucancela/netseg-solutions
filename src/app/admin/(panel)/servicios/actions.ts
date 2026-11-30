@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { put, del } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
 const IMAGEN_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -31,6 +32,9 @@ export async function guardarServicio(
   _prevState: ServicioFormState,
   formData: FormData
 ): Promise<ServicioFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const categoria = String(formData.get("categoria") ?? "").trim();
   const descripcion = String(formData.get("descripcion") ?? "").trim();
@@ -115,6 +119,9 @@ export async function guardarServicio(
 }
 
 export async function eliminarServicio(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   const servicio = await prisma.servicio.delete({ where: { id } });
   if (servicio.imagenUrl) {
     await del(servicio.imagenUrl).catch(() => {});

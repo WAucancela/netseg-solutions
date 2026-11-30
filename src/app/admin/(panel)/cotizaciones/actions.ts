@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoCotizacion, Prisma } from "@/generated/prisma/client";
 import { parseCronograma } from "@/lib/cronograma";
+import { getSession } from "@/lib/auth";
 
 export type CotizacionFormState = { error: string };
 
@@ -46,6 +47,9 @@ export async function guardarCotizacion(
   _prevState: CotizacionFormState,
   formData: FormData
 ): Promise<CotizacionFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const clienteId = String(formData.get("clienteId") ?? "").trim();
   const fechaRaw = String(formData.get("fecha") ?? "").trim();
   const validaHastaRaw = String(formData.get("validaHasta") ?? "").trim();
@@ -139,6 +143,9 @@ export async function guardarCotizacion(
 }
 
 export async function eliminarCotizacion(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.cotizacion.delete({ where: { id } });
   revalidatePath("/admin/cotizaciones");
   redirect("/admin/cotizaciones");
@@ -147,6 +154,9 @@ export async function eliminarCotizacion(id: string) {
 export type PlantillaFormState = { error: string };
 
 export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, formData: FormData): Promise<PlantillaFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const empresaNombre = String(formData.get("empresaNombre") ?? "").trim();
   const empresaTagline = String(formData.get("empresaTagline") ?? "").trim();
   const empresaContacto = String(formData.get("empresaContacto") ?? "").trim();

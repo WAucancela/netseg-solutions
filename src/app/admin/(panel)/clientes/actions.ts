@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
 export type ClienteFormState = { error: string };
 
@@ -24,6 +25,9 @@ const SRI_URL =
  * con la conexión de fondo.
  */
 export async function consultarRuc(numero: string): Promise<DatosRuc> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { ok: false, error: "No tienes permiso para esta acción" };
+
   const limpio = numero.trim();
   if (!/^\d{10}$|^\d{13}$/.test(limpio)) {
     return { ok: false, error: "Debe tener 10 (cédula) o 13 (RUC) dígitos" };
@@ -69,6 +73,9 @@ export async function guardarCliente(
   _prevState: ClienteFormState,
   formData: FormData
 ): Promise<ClienteFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const ruc = String(formData.get("ruc") ?? "").trim();
   const razonSocial = String(formData.get("razonSocial") ?? "").trim();
   const nombreComercial = String(formData.get("nombreComercial") ?? "").trim();
@@ -110,6 +117,9 @@ export async function guardarCliente(
 }
 
 export async function eliminarCliente(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.cliente.delete({ where: { id } });
   revalidatePath("/admin/clientes");
   redirect("/admin/clientes");
@@ -120,6 +130,9 @@ export async function crearClienteDesdeProspecto(
   _prevState: ClienteFormState,
   formData: FormData
 ): Promise<ClienteFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const ruc = String(formData.get("ruc") ?? "").trim();
   const razonSocial = String(formData.get("razonSocial") ?? "").trim();
 

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { TipoProductoInventario } from "@/generated/prisma/client";
 import { inferirCategoria } from "@/lib/taxonomia";
 import { parseCsv } from "@/lib/csv";
+import { getSession } from "@/lib/auth";
 
 export type ProductoFormState = { error: string };
 
@@ -18,6 +19,9 @@ export async function guardarProducto(
   _prevState: ProductoFormState,
   formData: FormData
 ): Promise<ProductoFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const categoria = String(formData.get("categoria") ?? "").trim();
   const sku = String(formData.get("sku") ?? "").trim();
@@ -91,6 +95,9 @@ export async function guardarProducto(
 }
 
 export async function eliminarProducto(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   const producto = await prisma.productoInventario.delete({ where: { id } });
   if (producto.imagenUrl) {
     await del(producto.imagenUrl).catch(() => {});
@@ -106,6 +113,9 @@ export async function ajustarStock(
   _prevState: AjusteFormState,
   formData: FormData
 ): Promise<AjusteFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const tipo = String(formData.get("tipo") ?? "AJUSTE") as "ENTRADA" | "SALIDA" | "AJUSTE";
   const cantidad = Number(formData.get("cantidad") ?? 0);
   const motivo = String(formData.get("motivo") ?? "").trim();
@@ -135,6 +145,9 @@ export async function importarProductos(
   _prevState: ImportarFormState,
   formData: FormData
 ): Promise<ImportarFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { mensaje: "", errores: ["No tienes permiso para esta acción"] };
+
   const archivo = formData.get("archivo");
   if (!(archivo instanceof File) || archivo.size === 0) {
     return { mensaje: "", errores: ["Selecciona un archivo CSV"] };
@@ -343,6 +356,9 @@ export async function guardarMargenDefault(
   _prevState: MargenFormState,
   formData: FormData
 ): Promise<MargenFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const margenRaw = String(formData.get("margenDefaultPct") ?? "").trim();
   const margen = Number(margenRaw);
   if (margenRaw === "" || Number.isNaN(margen) || margen < 0) {

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
 export type MaterialBuscado = {
   id: string;
@@ -12,6 +13,9 @@ export type MaterialBuscado = {
 };
 
 export async function buscarMateriales(query: string, excluirId: string): Promise<MaterialBuscado[]> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return [];
+
   const q = query.trim();
   if (q.length < 2) return [];
 
@@ -72,6 +76,9 @@ export async function guardarReceta(
   _prevState: RecetaFormState,
   formData: FormData
 ): Promise<RecetaFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const manoObraHorasRaw = String(formData.get("manoObraHoras") ?? "").trim();
   const manoObraTarifaRaw = String(formData.get("manoObraTarifaHora") ?? "").trim();
   const notas = String(formData.get("notas") ?? "").trim();
@@ -118,6 +125,9 @@ export async function producir(
   _prevState: ProducirFormState,
   formData: FormData
 ): Promise<ProducirFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const cantidad = Number(formData.get("cantidad") ?? 0);
   if (!cantidad || cantidad <= 0) return { error: "La cantidad a producir debe ser mayor a 0" };
 

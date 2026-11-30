@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getEmisorConfig, generarClaveAcceso, generarNumeroComprobante, generarXmlFactura } from "@/lib/sri";
+import { getSession } from "@/lib/auth";
 
 export type FacturaFormState = { error: string };
 
@@ -34,6 +35,9 @@ export async function crearFactura(
   _prevState: FacturaFormState,
   formData: FormData
 ): Promise<FacturaFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const clienteId = String(formData.get("clienteId") ?? "").trim();
   const ivaPct = Number(formData.get("ivaPct") ?? 15);
   const notas = String(formData.get("notas") ?? "").trim();
@@ -63,6 +67,9 @@ export async function crearFactura(
 }
 
 export async function crearFacturaDesdeCotizacion(cotizacionId: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   const cotizacion = await prisma.cotizacion.findUnique({
     where: { id: cotizacionId },
     include: { lineas: true },
@@ -100,6 +107,9 @@ export async function crearFacturaDesdeCotizacion(cotizacionId: string) {
 }
 
 export async function generarXmlYClave(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
   const emisor = getEmisorConfig();
   if (!emisor) {
     return { error: "Configura NETSEG_RUC y los demás datos del emisor en .env antes de generar el XML." };
@@ -137,11 +147,17 @@ export async function generarXmlYClave(id: string) {
 }
 
 export async function anularFactura(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.factura.update({ where: { id }, data: { estado: "ANULADA" } });
   revalidatePath(`/admin/facturas/${id}`);
 }
 
 export async function eliminarFactura(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
   await prisma.factura.delete({ where: { id } });
   revalidatePath("/admin/facturas");
   redirect("/admin/facturas");
