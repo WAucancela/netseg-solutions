@@ -11,6 +11,44 @@ export type CotizacionFormState = { error: string };
 
 type LineaInput = { categoria: string | null; descripcion: string; cantidad: number; unidad: string; precioUnitario: number };
 
+export type ProductoBuscado = {
+  id: string;
+  nombre: string;
+  sku: string | null;
+  unidad: string;
+  costoUnitario: number | null;
+  margenPct: number | null;
+};
+
+export async function buscarProductos(query: string): Promise<ProductoBuscado[]> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return [];
+
+  const q = query.trim();
+  if (q.length < 2) return [];
+
+  // Cada palabra debe aparecer en algún lado (nombre o sku), en cualquier orden — así
+  // "camara hikvision 4mp" encuentra "CAMARA IP TUBO 4MP HIKVISION" aunque no sea sustring literal.
+  const palabras = q.split(/\s+/).filter(Boolean);
+
+  const productos = await prisma.productoInventario.findMany({
+    where: {
+      AND: palabras.map((palabra) => ({
+        OR: [{ nombre: { contains: palabra, mode: "insensitive" } }, { sku: { contains: palabra, mode: "insensitive" } }],
+      })),
+    },
+    orderBy: { nombre: "asc" },
+    take: 20,
+    select: { id: true, nombre: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
+  });
+
+  return productos.map((p) => ({
+    ...p,
+    costoUnitario: p.costoUnitario === null ? null : Number(p.costoUnitario),
+    margenPct: p.margenPct === null ? null : Number(p.margenPct),
+  }));
+}
+
 async function siguienteNumero(): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `COT-${year}-`;

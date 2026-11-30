@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import type { CotizacionFormState } from "./actions";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from "./actions";
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
 
 const initialState: CotizacionFormState = { error: "" };
@@ -41,6 +41,137 @@ const TIPOS_ACTIVIDAD: { value: TipoActividadCronograma; label: string }[] = [
   { value: "hito", label: "Hito de entrega" },
 ];
 
+function precioSugerido(p: ProductoBuscado): string {
+  if (p.costoUnitario === null) return "";
+  const conMargen = p.costoUnitario * (1 + (p.margenPct ?? 0) / 100);
+  return String(Math.round(conMargen * 100) / 100);
+}
+
+function BuscadorProductos({ indice, onSeleccionar }: { indice: number; onSeleccionar: (p: ProductoBuscado) => void }) {
+  const [termino, setTermino] = useState("");
+  const [resultados, setResultados] = useState<ProductoBuscado[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const resultadosId = `buscador-productos-resultados-${indice}`;
+
+  useEffect(() => {
+    const q = termino.trim();
+    /* eslint-disable react-hooks/set-state-in-effect -- limpia/activa el estado de búsqueda
+       en cuanto cambia el término, antes de que dispare el timeout del debounce */
+    if (q.length < 2) {
+      setResultados([]);
+      setBuscando(false);
+      return;
+    }
+    setBuscando(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const timeout = setTimeout(() => {
+      buscarProductos(q)
+        .then((r) => {
+          setResultados(r);
+          setAbierto(true);
+        })
+        .finally(() => setBuscando(false));
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [termino]);
+
+  useEffect(() => {
+    function onClickFuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
+      }
+    }
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
+  }, []);
+
+  return (
+    <div ref={contenedorRef} style={{ position: "relative" }}>
+      <input
+        type="text"
+        placeholder="Buscar producto del inventario por nombre o SKU..."
+        aria-label={`Buscar producto para la línea ${indice + 1}`}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={abierto && termino.trim().length >= 2}
+        aria-controls={resultadosId}
+        value={termino}
+        onChange={(e) => setTermino(e.target.value)}
+        onFocus={() => resultados.length > 0 && setAbierto(true)}
+        style={{ fontSize: ".82rem" }}
+      />
+      {abierto && termino.trim().length >= 2 && (
+        <div
+          id={resultadosId}
+          className="admin-card"
+          role="listbox"
+          aria-label="Resultados de búsqueda de productos"
+          style={{
+            position: "absolute",
+            top: "calc(100% + 4px)",
+            left: 0,
+            right: 0,
+            zIndex: 20,
+            maxHeight: 320,
+            overflowY: "auto",
+            padding: 6,
+          }}
+        >
+          {buscando ? (
+            <p style={{ color: "var(--muted)", fontSize: ".82rem", padding: 8 }}>Buscando...</p>
+          ) : resultados.length === 0 ? (
+            <p style={{ color: "var(--muted)", fontSize: ".82rem", padding: 8 }}>Sin resultados para &quot;{termino}&quot;.</p>
+          ) : (
+            resultados.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                role="option"
+                aria-selected={false}
+                onClick={() => {
+                  onSeleccionar(r);
+                  setTermino("");
+                  setResultados([]);
+                  setAbierto(false);
+                }}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                <span style={{ fontSize: ".86rem" }}>
+                  {r.nombre}
+                  {r.sku && (
+                    <span className="mono" style={{ color: "var(--muted)", marginLeft: 8, fontSize: ".78rem" }}>
+                      {r.sku}
+                    </span>
+                  )}
+                </span>
+                <span style={{ fontSize: ".78rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                  {r.costoUnitario === null ? "—" : fmt(Number(precioSugerido(r)))}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CotizacionForm({
   action,
   clientes,
@@ -65,6 +196,11 @@ export function CotizacionForm({
 
   function updateLinea(i: number, field: keyof Linea, value: string) {
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
+  }
+  function aplicarProducto(i: number, p: ProductoBuscado) {
+    setLineas((prev) =>
+      prev.map((l, idx) => (idx === i ? { ...l, descripcion: p.nombre, unidad: p.unidad, precioUnitario: precioSugerido(p) } : l))
+    );
   }
   function addLinea() {
     setLineas((prev) => [...prev, { categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]);
@@ -186,8 +322,9 @@ export function CotizacionForm({
       <div className="field" style={{ marginTop: 6 }}>
         <label>Líneas de detalle</label>
         <p style={{ color: "var(--muted)", fontSize: ".8rem", marginTop: -4, marginBottom: 8 }}>
-          La categoría agrupa líneas consecutivas bajo un mismo encabezado en el PDF (ej. &quot;EQUIPOS DE
-          ENERGIZACIÓN&quot;). Déjala vacía si no necesitas agrupar.
+          Busca un producto del inventario para autocompletar descripción, unidad y precio (editable después), o
+          escribe la línea manualmente. La categoría agrupa líneas consecutivas bajo un mismo encabezado en el PDF
+          (ej. &quot;EQUIPOS DE ENERGIZACIÓN&quot;). Déjala vacía si no necesitas agrupar.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {lineas.length > 0 && (
@@ -207,6 +344,7 @@ export function CotizacionForm({
               key={i}
               style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}
             >
+              <BuscadorProductos indice={i} onSeleccionar={(p) => aplicarProducto(i, p)} />
               <input
                 type="text"
                 placeholder="Categoría (opcional, ej. ESTRUCTURA Y TENDIDO)"
