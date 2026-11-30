@@ -72,13 +72,21 @@ function BuscadorMateriales({
       <input
         type="text"
         placeholder="Buscar material por nombre o SKU..."
+        aria-label="Buscar material por nombre o SKU"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={abierto && termino.trim().length >= 2}
+        aria-controls="buscador-materiales-resultados"
         value={termino}
         onChange={(e) => setTermino(e.target.value)}
         onFocus={() => resultados.length > 0 && setAbierto(true)}
       />
       {abierto && termino.trim().length >= 2 && (
         <div
+          id="buscador-materiales-resultados"
           className="admin-card"
+          role="listbox"
+          aria-label="Resultados de búsqueda de materiales"
           style={{
             position: "absolute",
             top: "calc(100% + 4px)",
@@ -101,6 +109,8 @@ function BuscadorMateriales({
                 <button
                   key={r.id}
                   type="button"
+                  role="option"
+                  aria-selected={agregado}
                   onClick={() => {
                     onAgregar(r);
                     setTermino("");
@@ -221,7 +231,14 @@ export function RecetaForm({
                     </span>
                   )}
                 </span>
-                <input type="number" step="0.01" placeholder="Cant." value={m.cantidad} onChange={(e) => updateCantidad(i, e.target.value)} />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Cant."
+                  aria-label={`Cantidad de ${m.nombre}`}
+                  value={m.cantidad}
+                  onChange={(e) => updateCantidad(i, e.target.value)}
+                />
                 <span className="mono" style={{ fontSize: ".82rem", color: "var(--muted)" }}>
                   {m.unidad}
                 </span>
@@ -237,9 +254,24 @@ export function RecetaForm({
       <div className="field" style={{ marginTop: 18 }}>
         <label>Servicios incluidos (opcional)</label>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {servicios.length > 0 && (
+            <div
+              style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
+              aria-hidden="true"
+            >
+              <span>Servicio</span>
+              <span>Descripción</span>
+              <span>Costo</span>
+              <span />
+            </div>
+          )}
           {servicios.map((s, i) => (
             <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px auto", gap: 8, alignItems: "center" }}>
-              <select value={s.servicioId} onChange={(e) => updateServicio(i, "servicioId", e.target.value)}>
+              <select
+                value={s.servicioId}
+                aria-label={`Servicio (fila ${i + 1})`}
+                onChange={(e) => updateServicio(i, "servicioId", e.target.value)}
+              >
                 <option value="">Servicio libre (texto)</option>
                 {serviciosDisponibles.map((sv) => (
                   <option key={sv.id} value={sv.id}>
@@ -247,8 +279,21 @@ export function RecetaForm({
                   </option>
                 ))}
               </select>
-              <input type="text" placeholder="Descripción" value={s.descripcion} onChange={(e) => updateServicio(i, "descripcion", e.target.value)} />
-              <input type="number" step="0.01" placeholder="Costo" value={s.costo} onChange={(e) => updateServicio(i, "costo", e.target.value)} />
+              <input
+                type="text"
+                placeholder="Descripción"
+                aria-label={`Descripción del servicio (fila ${i + 1})`}
+                value={s.descripcion}
+                onChange={(e) => updateServicio(i, "descripcion", e.target.value)}
+              />
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Costo"
+                aria-label={`Costo del servicio (fila ${i + 1})`}
+                value={s.costo}
+                onChange={(e) => updateServicio(i, "costo", e.target.value)}
+              />
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeServicio(i)}>
                 Quitar
               </button>

@@ -190,6 +190,18 @@ export function CotizacionForm({
           ENERGIZACIÓN&quot;). Déjala vacía si no necesitas agrupar.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {lineas.length > 0 && (
+            <div
+              style={{ display: "grid", gridTemplateColumns: "1fr 70px 70px 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
+              aria-hidden="true"
+            >
+              <span>Descripción</span>
+              <span>Cant.</span>
+              <span>Unidad</span>
+              <span>Precio unit.</span>
+              <span />
+            </div>
+          )}
           {lineas.map((l, i) => (
             <div
               key={i}
@@ -198,6 +210,7 @@ export function CotizacionForm({
               <input
                 type="text"
                 placeholder="Categoría (opcional, ej. ESTRUCTURA Y TENDIDO)"
+                aria-label={`Categoría (línea ${i + 1})`}
                 value={l.categoria}
                 onChange={(e) => updateLinea(i, "categoria", e.target.value)}
                 style={{ fontSize: ".82rem" }}
@@ -206,6 +219,7 @@ export function CotizacionForm({
                 <input
                   type="text"
                   placeholder="Descripción"
+                  aria-label={`Descripción (línea ${i + 1})`}
                   value={l.descripcion}
                   onChange={(e) => updateLinea(i, "descripcion", e.target.value)}
                 />
@@ -213,12 +227,14 @@ export function CotizacionForm({
                   type="number"
                   step="0.01"
                   placeholder="Cant."
+                  aria-label={`Cantidad (línea ${i + 1})`}
                   value={l.cantidad}
                   onChange={(e) => updateLinea(i, "cantidad", e.target.value)}
                 />
                 <input
                   type="text"
                   placeholder="Unid."
+                  aria-label={`Unidad (línea ${i + 1})`}
                   value={l.unidad}
                   onChange={(e) => updateLinea(i, "unidad", e.target.value)}
                 />
@@ -226,6 +242,7 @@ export function CotizacionForm({
                   type="number"
                   step="0.01"
                   placeholder="Precio unit."
+                  aria-label={`Precio unitario (línea ${i + 1})`}
                   value={l.precioUnitario}
                   onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)}
                 />
@@ -268,14 +285,40 @@ export function CotizacionForm({
           encabezado (ej. PREPARACIÓN, OBRA, ENTREGA). Si no agregas ninguna actividad, el PDF omite esta sección.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {cronograma.length > 0 && (
+            <div
+              style={{ display: "grid", gridTemplateColumns: "110px 1fr 70px 70px 140px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
+              aria-hidden="true"
+            >
+              <span>Sección</span>
+              <span>Actividad</span>
+              <span>Día inicio</span>
+              <span>Duración</span>
+              <span>Tipo</span>
+              <span />
+            </div>
+          )}
           {cronograma.map((a, i) => (
             <div key={i} style={{ display: "grid", gridTemplateColumns: "110px 1fr 70px 70px 140px auto", gap: 8, alignItems: "center" }}>
-              <input type="text" placeholder="Sección" value={a.seccion} onChange={(e) => updateActividad(i, "seccion", e.target.value)} />
-              <input type="text" placeholder="Actividad" value={a.actividad} onChange={(e) => updateActividad(i, "actividad", e.target.value)} />
+              <input
+                type="text"
+                placeholder="Sección"
+                aria-label={`Sección (actividad ${i + 1})`}
+                value={a.seccion}
+                onChange={(e) => updateActividad(i, "seccion", e.target.value)}
+              />
+              <input
+                type="text"
+                placeholder="Actividad"
+                aria-label={`Actividad (fila ${i + 1})`}
+                value={a.actividad}
+                onChange={(e) => updateActividad(i, "actividad", e.target.value)}
+              />
               <input
                 type="number"
                 min={1}
                 placeholder="Día inicio"
+                aria-label={`Día de inicio (actividad ${i + 1})`}
                 value={a.diaInicio}
                 onChange={(e) => updateActividad(i, "diaInicio", Number(e.target.value))}
               />
@@ -283,10 +326,15 @@ export function CotizacionForm({
                 type="number"
                 min={1}
                 placeholder="Duración"
+                aria-label={`Duración en días (actividad ${i + 1})`}
                 value={a.duracionDias}
                 onChange={(e) => updateActividad(i, "duracionDias", Number(e.target.value))}
               />
-              <select value={a.tipo} onChange={(e) => updateActividad(i, "tipo", e.target.value)}>
+              <select
+                value={a.tipo}
+                aria-label={`Tipo de actividad (fila ${i + 1})`}
+                onChange={(e) => updateActividad(i, "tipo", e.target.value)}
+              >
                 {TIPOS_ACTIVIDAD.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}

@@ -14,11 +14,20 @@ function LoginForm() {
   const [state, formAction, isPending] = useActionState(iniciarSesion, initialState);
 
   return (
-    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "var(--bg)", position: "relative" }}>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        background: "var(--bg)",
+        position: "relative",
+        padding: 16,
+      }}
+    >
       <div style={{ position: "absolute", top: 20, right: 20 }}>
         <ThemeToggle />
       </div>
-      <form action={formAction} className="form-card" style={{ width: 360 }}>
+      <form action={formAction} className="form-card" style={{ width: "100%", maxWidth: 360 }}>
         <div className="foot-brand" style={{ marginBottom: 20 }}>
           <span className="brand-mark" aria-hidden="true">
             <BrandMarkIcon />

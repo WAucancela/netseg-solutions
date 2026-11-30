@@ -290,6 +290,7 @@ textarea {
   padding: 8px 12px;
   font-size: 0.82rem;
   border-radius: 7px;
+  min-height: 44px;
 }
 
 /* hero */
