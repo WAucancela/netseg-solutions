@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { CompraFormState } from "./actions";
+import { lineaInputStyle } from "@/lib/form-styles";
 
 const initialState: CompraFormState = { error: "" };
 
@@ -92,8 +93,13 @@ export function CompraForm({
           <label>Líneas</label>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {lineas.map((l, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 120px auto", gap: 8, alignItems: "center" }}>
-                <select value={l.productoId} onChange={(e) => updateLinea(i, "productoId", e.target.value)}>
+              <div key={i} className="detalle4-row-grid">
+                <select
+                  aria-label={`Producto (línea ${i + 1})`}
+                  value={l.productoId}
+                  onChange={(e) => updateLinea(i, "productoId", e.target.value)}
+                  style={lineaInputStyle}
+                >
                   {productos.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nombre}
@@ -104,17 +110,21 @@ export function CompraForm({
                   type="number"
                   step="0.01"
                   placeholder="Cant."
+                  aria-label={`Cantidad (línea ${i + 1})`}
                   value={l.cantidad}
                   onChange={(e) => updateLinea(i, "cantidad", e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <input
                   type="number"
                   step="0.01"
                   placeholder="Costo unit."
+                  aria-label={`Costo unitario (línea ${i + 1})`}
                   value={l.costoUnitario}
                   onChange={(e) => updateLinea(i, "costoUnitario", e.target.value)}
+                  style={lineaInputStyle}
                 />
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
+                <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
                   Quitar
                 </button>
               </div>

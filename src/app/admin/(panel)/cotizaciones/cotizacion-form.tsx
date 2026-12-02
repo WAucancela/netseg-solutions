@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from "./actions";
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
+import { lineaInputStyle } from "@/lib/form-styles";
 
 const initialState: CotizacionFormState = { error: "" };
 
@@ -61,15 +62,6 @@ function sumarDiasISO(fechaISO: string, dias: number): string {
   d.setDate(d.getDate() + dias);
   return d.toISOString().slice(0, 10);
 }
-
-const lineaInputStyle = {
-  fontSize: ".86rem",
-  padding: "8px 10px",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
-  background: "var(--bg)",
-  width: "100%",
-};
 
 function precioSugerido(p: ProductoBuscado): string {
   if (p.costoUnitario === null) return "";

@@ -1081,6 +1081,47 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+/* Fila de detalle genérica de 4 columnas (compras, facturas: producto/descripción,
+   cantidad, precio, quitar). */
+.detalle4-row-grid {
+  display: grid;
+  grid-template-columns: 1fr 90px 120px auto;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .detalle4-row-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.receta-material-row-grid {
+  display: grid;
+  grid-template-columns: 1fr 100px 90px auto;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .receta-material-row-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.receta-servicio-header-grid,
+.receta-servicio-row-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 100px auto;
+  gap: 8px;
+}
+.receta-servicio-row-grid {
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .receta-servicio-header-grid {
+    display: none;
+  }
+  .receta-servicio-row-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .copy-msg {
   display: flex;
   align-items: center;
@@ -1260,6 +1301,16 @@ footer h5 {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/* En escritorio el menu queda fijo con su propio scroll: con el padding táctil de
+   los links (44px) el menu completo ya no entra en laptops normales. */
+@media (min-width: 861px) {
+  .admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
 }
 .admin-brand {
   display: flex;

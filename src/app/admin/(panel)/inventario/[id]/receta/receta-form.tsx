@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { guardarReceta, buscarMateriales, type RecetaFormState, type MaterialBuscado } from "./actions";
+import { lineaInputStyle } from "@/lib/form-styles";
 
 const initialState: RecetaFormState = { error: "" };
 
@@ -219,10 +220,7 @@ export function RecetaForm({
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
             {materiales.map((m, i) => (
-              <div
-                key={m.productoId}
-                style={{ display: "grid", gridTemplateColumns: "1fr 100px 90px auto", gap: 8, alignItems: "center" }}
-              >
+              <div key={m.productoId} className="receta-material-row-grid">
                 <span style={{ fontSize: ".86rem" }}>
                   {m.nombre}
                   {m.sku && (
@@ -238,11 +236,12 @@ export function RecetaForm({
                   aria-label={`Cantidad de ${m.nombre}`}
                   value={m.cantidad}
                   onChange={(e) => updateCantidad(i, e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <span className="mono" style={{ fontSize: ".82rem", color: "var(--muted)" }}>
                   {m.unidad}
                 </span>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeMaterial(i)}>
+                <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeMaterial(i)}>
                   Quitar
                 </button>
               </div>
@@ -255,10 +254,7 @@ export function RecetaForm({
         <label>Servicios incluidos (opcional)</label>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {servicios.length > 0 && (
-            <div
-              style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
-              aria-hidden="true"
-            >
+            <div className="receta-servicio-header-grid" style={{ fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }} aria-hidden="true">
               <span>Servicio</span>
               <span>Descripción</span>
               <span>Costo</span>
@@ -266,11 +262,12 @@ export function RecetaForm({
             </div>
           )}
           {servicios.map((s, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px auto", gap: 8, alignItems: "center" }}>
+            <div key={i} className="receta-servicio-row-grid">
               <select
                 value={s.servicioId}
                 aria-label={`Servicio (fila ${i + 1})`}
                 onChange={(e) => updateServicio(i, "servicioId", e.target.value)}
+                style={lineaInputStyle}
               >
                 <option value="">Servicio libre (texto)</option>
                 {serviciosDisponibles.map((sv) => (
@@ -285,6 +282,7 @@ export function RecetaForm({
                 aria-label={`Descripción del servicio (fila ${i + 1})`}
                 value={s.descripcion}
                 onChange={(e) => updateServicio(i, "descripcion", e.target.value)}
+                style={lineaInputStyle}
               />
               <input
                 type="number"
@@ -293,8 +291,9 @@ export function RecetaForm({
                 aria-label={`Costo del servicio (fila ${i + 1})`}
                 value={s.costo}
                 onChange={(e) => updateServicio(i, "costo", e.target.value)}
+                style={lineaInputStyle}
               />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeServicio(i)}>
+              <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeServicio(i)}>
                 Quitar
               </button>
             </div>

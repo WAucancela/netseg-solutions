@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { crearFactura, type FacturaFormState } from "./actions";
+import { lineaInputStyle } from "@/lib/form-styles";
 
 const initialState: FacturaFormState = { error: "" };
 
@@ -61,11 +62,34 @@ export function FacturaForm({
         <label>Líneas de detalle</label>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {lineas.map((l, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 120px auto", gap: 8, alignItems: "center" }}>
-              <input type="text" placeholder="Descripción" value={l.descripcion} onChange={(e) => updateLinea(i, "descripcion", e.target.value)} />
-              <input type="number" step="0.01" placeholder="Cant." value={l.cantidad} onChange={(e) => updateLinea(i, "cantidad", e.target.value)} />
-              <input type="number" step="0.01" placeholder="Precio unit." value={l.precioUnitario} onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)} />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
+            <div key={i} className="detalle4-row-grid">
+              <input
+                type="text"
+                placeholder="Descripción"
+                aria-label={`Descripción (línea ${i + 1})`}
+                value={l.descripcion}
+                onChange={(e) => updateLinea(i, "descripcion", e.target.value)}
+                style={lineaInputStyle}
+              />
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Cant."
+                aria-label={`Cantidad (línea ${i + 1})`}
+                value={l.cantidad}
+                onChange={(e) => updateLinea(i, "cantidad", e.target.value)}
+                style={lineaInputStyle}
+              />
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Precio unit."
+                aria-label={`Precio unitario (línea ${i + 1})`}
+                value={l.precioUnitario}
+                onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)}
+                style={lineaInputStyle}
+              />
+              <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
                 Quitar
               </button>
             </div>
