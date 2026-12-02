@@ -1,13 +1,35 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { ReceiptIcon } from "@/components/admin-icons";
 import { PlantillaTerminosForm } from "./plantilla-terminos-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function CotizacionesPage() {
+const ESTADOS = ["BORRADOR", "ENVIADA", "ACEPTADA", "RECHAZADA", "VENCIDA"] as const;
+
+export default async function CotizacionesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; estado?: string }>;
+}) {
+  const { q, estado } = await searchParams;
+  const qTrim = q?.trim() ?? "";
+
+  const where: Prisma.CotizacionWhereInput = {};
+  if (estado && (ESTADOS as readonly string[]).includes(estado)) {
+    where.estado = estado as (typeof ESTADOS)[number];
+  }
+  if (qTrim) {
+    where.OR = [
+      { numero: { contains: qTrim, mode: "insensitive" } },
+      { cliente: { razonSocial: { contains: qTrim, mode: "insensitive" } } },
+    ];
+  }
+
   const [cotizaciones, configuracion] = await Promise.all([
     prisma.cotizacion.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       include: { cliente: true, lineas: true },
     }),
@@ -36,13 +58,43 @@ export default async function CotizacionesPage() {
         }}
       />
 
+      <form method="get" style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+        <input
+          type="text"
+          name="q"
+          defaultValue={q ?? ""}
+          placeholder="Buscar por número o cliente..."
+          style={{ flex: 1, minWidth: 200 }}
+        />
+        <select name="estado" defaultValue={estado ?? ""}>
+          <option value="">Todos los estados</option>
+          {ESTADOS.map((e) => (
+            <option key={e} value={e}>
+              {e}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="btn btn-ghost btn-sm">
+          Filtrar
+        </button>
+        {(qTrim || estado) && (
+          <Link href="/admin/cotizaciones" className="btn btn-ghost btn-sm">
+            Limpiar
+          </Link>
+        )}
+      </form>
+
       <div className="admin-card">
         {cotizaciones.length === 0 ? (
           <div className="admin-empty">
             <span className="icon">
               <ReceiptIcon size={22} />
             </span>
-            <p>No hay cotizaciones todavía. Se crean desde la ficha de un cliente o aquí mismo.</p>
+            <p>
+              {qTrim || estado
+                ? "Ninguna cotización coincide con ese filtro."
+                : "No hay cotizaciones todavía. Se crean desde la ficha de un cliente o aquí mismo."}
+            </p>
           </div>
         ) : (
           <table className="admin-table">
