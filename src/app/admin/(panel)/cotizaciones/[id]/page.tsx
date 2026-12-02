@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { guardarCotizacion, eliminarCotizacion } from "../actions";
+import { guardarCotizacion, eliminarCotizacion, duplicarCotizacion } from "../actions";
 import { crearFacturaDesdeCotizacion } from "../../facturas/actions";
 import { CotizacionForm } from "../cotizacion-form";
 import { TrashIcon } from "@/components/admin-icons";
@@ -51,11 +51,26 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
               </form>
             )
           )}
-          <form action={eliminarCotizacion.bind(null, cotizacion.id)}>
-            <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta cotización? Esta acción no se puede deshacer.">
-              <TrashIcon /> Eliminar
-            </ConfirmSubmitButton>
+          <form action={duplicarCotizacion.bind(null, cotizacion.id)}>
+            <button type="submit" className="btn btn-ghost btn-sm">
+              Duplicar
+            </button>
           </form>
+          {facturaExistente ? (
+            <span
+              className="btn btn-ghost btn-sm"
+              style={{ opacity: 0.5, cursor: "not-allowed" }}
+              title="No se puede eliminar: ya tiene una factura generada"
+            >
+              <TrashIcon /> Eliminar
+            </span>
+          ) : (
+            <form action={eliminarCotizacion.bind(null, cotizacion.id)}>
+              <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar esta cotización? Esta acción no se puede deshacer.">
+                <TrashIcon /> Eliminar
+              </ConfirmSubmitButton>
+            </form>
+          )}
         </div>
       </div>
 
