@@ -149,6 +149,7 @@ function Header({ data }: { data: CotizacionPdfData }) {
           {data.version > 1 ? ` · v${data.version}` : ""}
         </Text>
         <Text style={styles.docMeta}>{data.fecha}</Text>
+        {data.validaHasta && <Text style={styles.docMeta}>Válida hasta {data.validaHasta}</Text>}
       </View>
     </View>
   );

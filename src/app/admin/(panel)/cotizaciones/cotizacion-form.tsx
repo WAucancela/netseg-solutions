@@ -50,6 +50,17 @@ const VALIDEZ_OFERTA_OPCIONES = [
 ];
 const VALIDEZ_OFERTA_DEFECTO = "15 días calendario";
 
+function extraerDias(texto: string): number | null {
+  const m = texto.match(/\d+/);
+  return m ? Number(m[0]) : null;
+}
+
+function sumarDiasISO(fechaISO: string, dias: number): string {
+  const d = new Date(`${fechaISO}T00:00:00`);
+  d.setDate(d.getDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
 const lineaInputStyle = {
   fontSize: ".82rem",
   padding: "6px 8px",
@@ -215,6 +226,21 @@ export function CotizacionForm({
   const [validezPersonalizada, setValidezPersonalizada] = useState(
     !!inicial?.validezOferta && !VALIDEZ_OFERTA_OPCIONES.includes(inicial.validezOferta)
   );
+  const [fecha, setFecha] = useState(inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [validaHasta, setValidaHasta] = useState(() => {
+    if (inicial?.validaHasta) return inicial.validaHasta.slice(0, 10);
+    const dias = extraerDias(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
+    const base = inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    return dias !== null ? sumarDiasISO(base, dias) : "";
+  });
+  // Una vez que el usuario toca "Válida hasta" a mano, dejamos de recalcularla automáticamente
+  // al cambiar la fecha o la validez de la oferta, para no pisar su ajuste.
+  const [validaHastaManual, setValidaHastaManual] = useState(!!inicial?.validaHasta);
+
+  function recalcularValidaHasta(fechaISO: string, textoValidez: string) {
+    const dias = extraerDias(textoValidez);
+    if (dias !== null) setValidaHasta(sumarDiasISO(fechaISO, dias));
+  }
 
   function updateLinea(i: number, field: keyof Linea, value: string) {
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
@@ -292,11 +318,42 @@ export function CotizacionForm({
       <div className="row2">
         <div className="field">
           <label htmlFor="fecha">Fecha</label>
-          <input id="fecha" name="fecha" type="date" defaultValue={inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10)} />
+          <input
+            id="fecha"
+            name="fecha"
+            type="date"
+            value={fecha}
+            onChange={(e) => {
+              setFecha(e.target.value);
+              if (!validaHastaManual) recalcularValidaHasta(e.target.value, validezOferta);
+            }}
+          />
         </div>
         <div className="field">
           <label htmlFor="validaHasta">Válida hasta</label>
-          <input id="validaHasta" name="validaHasta" type="date" defaultValue={inicial?.validaHasta ? inicial.validaHasta.slice(0, 10) : ""} />
+          <input
+            id="validaHasta"
+            name="validaHasta"
+            type="date"
+            value={validaHasta}
+            onChange={(e) => {
+              setValidaHasta(e.target.value);
+              setValidaHastaManual(true);
+            }}
+          />
+          {validaHastaManual && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ marginTop: 4, alignSelf: "flex-start" }}
+              onClick={() => {
+                setValidaHastaManual(false);
+                recalcularValidaHasta(fecha, validezOferta);
+              }}
+            >
+              Recalcular desde la validez de la oferta
+            </button>
+          )}
         </div>
       </div>
 
@@ -332,6 +389,7 @@ export function CotizacionForm({
               } else {
                 setValidezPersonalizada(false);
                 setValidezOferta(e.target.value);
+                if (!validaHastaManual) recalcularValidaHasta(fecha, e.target.value);
               }
             }}
           >
@@ -346,7 +404,10 @@ export function CotizacionForm({
             <input
               type="text"
               value={validezOferta}
-              onChange={(e) => setValidezOferta(e.target.value)}
+              onChange={(e) => {
+                setValidezOferta(e.target.value);
+                if (!validaHastaManual) recalcularValidaHasta(fecha, e.target.value);
+              }}
               placeholder="Ej: 20 días calendario"
               style={{ marginTop: 6 }}
             />
