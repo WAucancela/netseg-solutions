@@ -41,6 +41,15 @@ const TIPOS_ACTIVIDAD: { value: TipoActividadCronograma; label: string }[] = [
   { value: "hito", label: "Hito de entrega" },
 ];
 
+const lineaInputStyle = {
+  fontSize: ".82rem",
+  padding: "6px 8px",
+  border: "1px solid var(--border)",
+  borderRadius: 6,
+  background: "var(--bg)",
+  width: "100%",
+};
+
 function precioSugerido(p: ProductoBuscado): string {
   if (p.costoUnitario === null) return "";
   const conMargen = p.costoUnitario * (1 + (p.margenPct ?? 0) / 100);
@@ -362,7 +371,7 @@ export function CotizacionForm({
                 aria-label={`Categoría (línea ${i + 1})`}
                 value={l.categoria}
                 onChange={(e) => updateLinea(i, "categoria", e.target.value)}
-                style={{ fontSize: ".82rem" }}
+                style={lineaInputStyle}
               />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 70px 100px auto", gap: 8, alignItems: "center" }}>
                 <input
@@ -371,6 +380,7 @@ export function CotizacionForm({
                   aria-label={`Descripción (línea ${i + 1})`}
                   value={l.descripcion}
                   onChange={(e) => updateLinea(i, "descripcion", e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <input
                   type="number"
@@ -379,6 +389,7 @@ export function CotizacionForm({
                   aria-label={`Cantidad (línea ${i + 1})`}
                   value={l.cantidad}
                   onChange={(e) => updateLinea(i, "cantidad", e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <input
                   type="text"
@@ -386,6 +397,7 @@ export function CotizacionForm({
                   aria-label={`Unidad (línea ${i + 1})`}
                   value={l.unidad}
                   onChange={(e) => updateLinea(i, "unidad", e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <input
                   type="number"
@@ -394,6 +406,7 @@ export function CotizacionForm({
                   aria-label={`Precio unitario (línea ${i + 1})`}
                   value={l.precioUnitario}
                   onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)}
+                  style={lineaInputStyle}
                 />
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
                   Quitar
