@@ -41,6 +41,15 @@ const TIPOS_ACTIVIDAD: { value: TipoActividadCronograma; label: string }[] = [
   { value: "hito", label: "Hito de entrega" },
 ];
 
+const VALIDEZ_OFERTA_OPCIONES = [
+  "8 días calendario",
+  "15 días calendario",
+  "30 días calendario",
+  "45 días calendario",
+  "60 días calendario",
+];
+const VALIDEZ_OFERTA_DEFECTO = "15 días calendario";
+
 const lineaInputStyle = {
   fontSize: ".82rem",
   padding: "6px 8px",
@@ -202,6 +211,10 @@ export function CotizacionForm({
   );
   const [ivaPct, setIvaPct] = useState(inicial?.ivaPct ?? 15);
   const [cronograma, setCronograma] = useState<ActividadCronograma[]>(inicial?.cronograma ?? []);
+  const [validezOferta, setValidezOferta] = useState(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
+  const [validezPersonalizada, setValidezPersonalizada] = useState(
+    !!inicial?.validezOferta && !VALIDEZ_OFERTA_OPCIONES.includes(inicial.validezOferta)
+  );
 
   function updateLinea(i: number, field: keyof Linea, value: string) {
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
@@ -310,7 +323,35 @@ export function CotizacionForm({
         </div>
         <div className="field">
           <label htmlFor="validezOferta">Validez de la oferta</label>
-          <input id="validezOferta" name="validezOferta" type="text" defaultValue={inicial?.validezOferta ?? ""} placeholder="Ej: 15 días calendario" />
+          <select
+            id="validezOferta"
+            value={validezPersonalizada ? "personalizado" : validezOferta}
+            onChange={(e) => {
+              if (e.target.value === "personalizado") {
+                setValidezPersonalizada(true);
+              } else {
+                setValidezPersonalizada(false);
+                setValidezOferta(e.target.value);
+              }
+            }}
+          >
+            {VALIDEZ_OFERTA_OPCIONES.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+            <option value="personalizado">Personalizado...</option>
+          </select>
+          {validezPersonalizada && (
+            <input
+              type="text"
+              value={validezOferta}
+              onChange={(e) => setValidezOferta(e.target.value)}
+              placeholder="Ej: 20 días calendario"
+              style={{ marginTop: 6 }}
+            />
+          )}
+          <input type="hidden" name="validezOferta" value={validezOferta} />
         </div>
       </div>
 
