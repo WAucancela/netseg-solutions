@@ -50,12 +50,15 @@ export async function buscarProductos(query: string): Promise<ProductoBuscado[]>
   }));
 }
 
-async function siguienteNumero(): Promise<string> {
+async function siguienteNumero(tx: Prisma.TransactionClient): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `COT-${year}-`;
+  // Lock de transacción (liberado al terminar el commit) para que dos creaciones simultáneas
+  // no lean el mismo conteo y generen el mismo numero.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${prefix})::bigint)`;
   // Varias filas pueden compartir numero (distintas versiones), así que se cuenta numero
   // distinto, no filas — de lo contrario el correlativo se adelanta de más.
-  const distintos = await prisma.cotizacion.findMany({
+  const distintos = await tx.cotizacion.findMany({
     where: { numero: { startsWith: prefix } },
     distinct: ["numero"],
     select: { numero: true },
@@ -75,7 +78,7 @@ function parseLineas(raw: string): LineaInput[] | null {
         unidad: String(l.unidad ?? "u").trim() || "u",
         precioUnitario: Number(l.precioUnitario),
       }))
-      .filter((l) => l.descripcion && !Number.isNaN(l.cantidad) && !Number.isNaN(l.precioUnitario));
+      .filter((l) => l.descripcion && Number.isFinite(l.cantidad) && l.cantidad > 0 && Number.isFinite(l.precioUnitario) && l.precioUnitario >= 0);
   } catch {
     return null;
   }
@@ -134,9 +137,11 @@ export async function guardarCotizacion(
   };
 
   if (!id) {
-    const numero = await siguienteNumero();
-    const creada = await prisma.cotizacion.create({
-      data: { ...data, numero, version: 1, lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) } },
+    const creada = await prisma.$transaction(async (tx) => {
+      const numero = await siguienteNumero(tx);
+      return tx.cotizacion.create({
+        data: { ...data, numero, version: 1, lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) } },
+      });
     });
     revalidatePath("/admin/cotizaciones");
     redirect(`/admin/cotizaciones/${creada.id}`);
@@ -181,9 +186,57 @@ export async function guardarCotizacion(
   redirect(`/admin/cotizaciones/${nueva.id}`);
 }
 
+export async function duplicarCotizacion(id: string) {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return;
+
+  const origen = await prisma.cotizacion.findUnique({ where: { id }, include: { lineas: { orderBy: { orden: "asc" } } } });
+  if (!origen) return;
+
+  const creada = await prisma.$transaction(async (tx) => {
+    const numero = await siguienteNumero(tx);
+    return tx.cotizacion.create({
+      data: {
+        numero,
+        version: 1,
+        clienteId: origen.clienteId,
+        fecha: new Date(),
+        ivaPct: origen.ivaPct,
+        margenAplicadoPct: origen.margenAplicadoPct,
+        estado: "BORRADOR",
+        proyecto: origen.proyecto,
+        ubicacion: origen.ubicacion,
+        resumenEjecutivo: origen.resumenEjecutivo,
+        tiempoEjecucion: origen.tiempoEjecucion,
+        validezOferta: origen.validezOferta,
+        criterioCalculo: origen.criterioCalculo,
+        notasTerminos: origen.notasTerminos,
+        cronogramaJson: origen.cronogramaJson === null ? Prisma.JsonNull : origen.cronogramaJson,
+        notas: origen.notas,
+        lineas: {
+          create: origen.lineas.map((l, orden) => ({
+            categoria: l.categoria,
+            descripcion: l.descripcion,
+            cantidad: l.cantidad,
+            unidad: l.unidad,
+            precioUnitario: l.precioUnitario,
+            orden,
+          })),
+        },
+      },
+    });
+  });
+
+  revalidatePath("/admin/cotizaciones");
+  redirect(`/admin/cotizaciones/${creada.id}`);
+}
+
 export async function eliminarCotizacion(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return;
+
+  const factura = await prisma.factura.findUnique({ where: { cotizacionId: id }, select: { id: true } });
+  if (factura) return;
 
   await prisma.cotizacion.delete({ where: { id } });
   revalidatePath("/admin/cotizaciones");
