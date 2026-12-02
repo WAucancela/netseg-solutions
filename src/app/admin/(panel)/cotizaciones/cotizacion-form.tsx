@@ -452,9 +452,10 @@ export function CotizacionForm({
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {lineas.length > 0 && (
             <div
-              style={{ display: "grid", gridTemplateColumns: "1fr 70px 70px 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
+              style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
               aria-hidden="true"
             >
+              <span>Categoría</span>
               <span>Descripción</span>
               <span>Cant.</span>
               <span>Unidad</span>
@@ -467,15 +468,15 @@ export function CotizacionForm({
               key={i}
               style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}
             >
-              <input
-                type="text"
-                placeholder="Categoría (opcional, ej. ESTRUCTURA Y TENDIDO)"
-                aria-label={`Categoría (línea ${i + 1})`}
-                value={l.categoria}
-                onChange={(e) => updateLinea(i, "categoria", e.target.value)}
-                style={lineaInputStyle}
-              />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 70px 100px auto", gap: 8, alignItems: "center" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px auto", gap: 8, alignItems: "center" }}>
+                <input
+                  type="text"
+                  placeholder="Categoría"
+                  aria-label={`Categoría (línea ${i + 1})`}
+                  value={l.categoria}
+                  onChange={(e) => updateLinea(i, "categoria", e.target.value)}
+                  style={lineaInputStyle}
+                />
                 <input
                   type="text"
                   placeholder="Descripción"
