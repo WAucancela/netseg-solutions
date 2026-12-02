@@ -434,6 +434,8 @@ model Configuracion {
   margenDefaultPct Decimal  @default(30) @db.Decimal(5, 2)
   // Marca y plantilla de términos usados al generar el PDF de cotizaciones.
   empresaNombre    String   @default("NETSEG SOLUTIONS")
+  empresaRuc       String   @default("")
+  empresaDireccion String   @default("")
   empresaTagline   String   @default("Seguridad electrónica · Infraestructura de redes · Domótica")
   empresaContacto  String   @default("info@netsegsolutions.ec")
   empresaCiudad    String   @default("Guayaquil, Ecuador")

@@ -10,13 +10,13 @@ const SURFACE_2 = "#eef2f6";
 const fmt = (n: number) => `$ ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const styles = StyleSheet.create({
-  page: { fontSize: 9, color: INK, paddingTop: 90, paddingBottom: 48, paddingHorizontal: 32, fontFamily: "Helvetica" },
+  page: { fontSize: 9, color: INK, paddingTop: 104, paddingBottom: 48, paddingHorizontal: 32, fontFamily: "Helvetica" },
   header: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 66,
+    height: 80,
     flexDirection: "row",
   },
   headerLeft: { flex: 1, backgroundColor: INK, padding: 18, justifyContent: "center" },
@@ -116,9 +116,18 @@ export type CotizacionPdfData = {
   notasTerminos: string | null;
   cronograma: ActividadCronograma[];
   lineas: LineaPdf[];
-  cliente: { razonSocial: string; nombreComercial: string | null; direccion: string | null };
+  cliente: {
+    razonSocial: string;
+    nombreComercial: string | null;
+    ruc: string;
+    direccion: string | null;
+    telefono: string | null;
+    email: string | null;
+  };
   empresa: {
     nombre: string;
+    ruc: string;
+    direccion: string;
     tagline: string;
     contacto: string;
     ciudad: string;
@@ -140,6 +149,11 @@ function Header({ data }: { data: CotizacionPdfData }) {
         <Text style={styles.brandTagline}>
           {data.empresa.ciudad} · {data.empresa.contacto}
         </Text>
+        {(data.empresa.ruc || data.empresa.direccion) && (
+          <Text style={styles.brandTagline}>
+            {[data.empresa.ruc && `RUC ${data.empresa.ruc}`, data.empresa.direccion].filter(Boolean).join(" · ")}
+          </Text>
+        )}
         <Text style={styles.brandTagline}>{data.empresa.tagline}</Text>
       </View>
       <View style={styles.headerRight}>
@@ -278,7 +292,7 @@ function Cronograma({ actividades }: { actividades: ActividadCronograma[] }) {
   });
 
   return (
-    <View break>
+    <View>
       <Text style={styles.sectionTitle}>3. Cronograma de trabajo</Text>
       <View style={styles.table}>
         <View style={styles.ganttHeader}>
@@ -345,7 +359,7 @@ function Cronograma({ actividades }: { actividades: ActividadCronograma[] }) {
 
 function Terminos({ data }: { data: CotizacionPdfData }) {
   return (
-    <View break>
+    <View>
       <Text style={styles.sectionTitle}>4. Términos y condiciones</Text>
       <View style={{ borderWidth: 1, borderColor: BORDER, borderRadius: 3 }}>
         <View style={[styles.ttCard, { borderTopWidth: 0 }]} wrap={false}>
@@ -402,6 +416,22 @@ export function CotizacionPdf({ data }: { data: CotizacionPdfData }) {
             <Text style={styles.label}>Cliente: </Text>
             <Text>{data.cliente.nombreComercial || data.cliente.razonSocial}</Text>
           </View>
+          <View style={[styles.row, { marginTop: 2 }]}>
+            <Text style={styles.label}>RUC: </Text>
+            <Text>{data.cliente.ruc}</Text>
+          </View>
+          {data.cliente.direccion && (
+            <View style={[styles.row, { marginTop: 2 }]}>
+              <Text style={styles.label}>Dirección: </Text>
+              <Text>{data.cliente.direccion}</Text>
+            </View>
+          )}
+          {(data.cliente.telefono || data.cliente.email) && (
+            <View style={[styles.row, { marginTop: 2 }]}>
+              <Text style={styles.label}>Contacto: </Text>
+              <Text>{[data.cliente.telefono, data.cliente.email].filter(Boolean).join(" · ")}</Text>
+            </View>
+          )}
           {data.ubicacion && (
             <View style={[styles.row, { marginTop: 2 }]}>
               <Text style={styles.label}>Ubicación: </Text>

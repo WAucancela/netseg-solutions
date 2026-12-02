@@ -47,10 +47,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     cliente: {
       razonSocial: cotizacion.cliente.razonSocial,
       nombreComercial: cotizacion.cliente.nombreComercial,
+      ruc: cotizacion.cliente.ruc,
       direccion: cotizacion.cliente.direccion,
+      telefono: cotizacion.cliente.telefono,
+      email: cotizacion.cliente.email,
     },
     empresa: {
       nombre: configuracion?.empresaNombre ?? "NETSEG SOLUTIONS",
+      ruc: configuracion?.empresaRuc ?? "",
+      direccion: configuracion?.empresaDireccion ?? "",
       tagline: configuracion?.empresaTagline ?? "Seguridad electrónica · Infraestructura de redes · Domótica",
       contacto: configuracion?.empresaContacto ?? "info@netsegsolutions.ec",
       ciudad: configuracion?.empresaCiudad ?? "Guayaquil, Ecuador",

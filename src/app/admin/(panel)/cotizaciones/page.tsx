@@ -48,6 +48,8 @@ export default async function CotizacionesPage({
       <PlantillaTerminosForm
         inicial={{
           empresaNombre: configuracion?.empresaNombre ?? "NETSEG SOLUTIONS",
+          empresaRuc: configuracion?.empresaRuc ?? "",
+          empresaDireccion: configuracion?.empresaDireccion ?? "",
           empresaTagline: configuracion?.empresaTagline ?? "Seguridad electrónica · Infraestructura de redes · Domótica",
           empresaContacto: configuracion?.empresaContacto ?? "info@netsegsolutions.ec",
           empresaCiudad: configuracion?.empresaCiudad ?? "Guayaquil, Ecuador",

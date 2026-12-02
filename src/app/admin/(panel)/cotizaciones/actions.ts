@@ -250,6 +250,8 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
   if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
 
   const empresaNombre = String(formData.get("empresaNombre") ?? "").trim();
+  const empresaRuc = String(formData.get("empresaRuc") ?? "").trim();
+  const empresaDireccion = String(formData.get("empresaDireccion") ?? "").trim();
   const empresaTagline = String(formData.get("empresaTagline") ?? "").trim();
   const empresaContacto = String(formData.get("empresaContacto") ?? "").trim();
   const empresaCiudad = String(formData.get("empresaCiudad") ?? "").trim();
@@ -260,7 +262,18 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
 
   if (!empresaNombre) return { error: "El nombre de la empresa es obligatorio" };
 
-  const data = { empresaNombre, empresaTagline, empresaContacto, empresaCiudad, garantiaTexto, formaPagoTexto, requisitosTexto, alcanceTexto };
+  const data = {
+    empresaNombre,
+    empresaRuc,
+    empresaDireccion,
+    empresaTagline,
+    empresaContacto,
+    empresaCiudad,
+    garantiaTexto,
+    formaPagoTexto,
+    requisitosTexto,
+    alcanceTexto,
+  };
 
   await prisma.configuracion.upsert({
     where: { id: "global" },

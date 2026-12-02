@@ -7,6 +7,8 @@ const initialState: PlantillaFormState = { error: "" };
 
 export type PlantillaInicial = {
   empresaNombre: string;
+  empresaRuc: string;
+  empresaDireccion: string;
   empresaTagline: string;
   empresaContacto: string;
   empresaCiudad: string;
@@ -58,6 +60,16 @@ export function PlantillaTerminosForm({ inicial }: { inicial: PlantillaInicial }
             <div className="field">
               <label htmlFor="empresaCiudad">Ciudad</label>
               <input id="empresaCiudad" name="empresaCiudad" type="text" defaultValue={inicial.empresaCiudad} />
+            </div>
+          </div>
+          <div className="row2">
+            <div className="field">
+              <label htmlFor="empresaRuc">RUC</label>
+              <input id="empresaRuc" name="empresaRuc" type="text" defaultValue={inicial.empresaRuc} />
+            </div>
+            <div className="field">
+              <label htmlFor="empresaDireccion">Dirección</label>
+              <input id="empresaDireccion" name="empresaDireccion" type="text" defaultValue={inicial.empresaDireccion} />
             </div>
           </div>
           <div className="row2">
