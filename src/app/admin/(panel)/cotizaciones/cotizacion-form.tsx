@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from "./actions";
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
+import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 
 const initialState: CotizacionFormState = { error: "" };
 
@@ -62,8 +63,8 @@ function sumarDiasISO(fechaISO: string, dias: number): string {
 }
 
 const lineaInputStyle = {
-  fontSize: ".82rem",
-  padding: "6px 8px",
+  fontSize: ".86rem",
+  padding: "8px 10px",
   border: "1px solid var(--border)",
   borderRadius: 6,
   background: "var(--bg)",
@@ -543,11 +544,10 @@ export function CotizacionForm({
           />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {/* Encabezado solo visual (se oculta en movil) — cada input de abajo ya lleva su propio
+              aria-label, así que si se agrega/quita una columna hay que revisar ambos lugares. */}
           {lineas.length > 0 && (
-            <div
-              style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px 56px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
-              aria-hidden="true"
-            >
+            <div className="linea-header-grid" style={{ fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }} aria-hidden="true">
               <span>Categoría</span>
               <span>Descripción</span>
               <span>Cant.</span>
@@ -562,7 +562,7 @@ export function CotizacionForm({
               key={i}
               style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}
             >
-              <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px 56px auto", gap: 8, alignItems: "center" }}>
+              <div className="linea-row-grid">
                 <input
                   type="text"
                   placeholder="Categoría"
@@ -605,27 +605,27 @@ export function CotizacionForm({
                   onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)}
                   style={lineaInputStyle}
                 />
-                <div style={{ display: "flex", gap: 2 }}>
+                <div style={{ display: "flex", gap: 8 }}>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-xs"
                     aria-label={`Mover línea ${i + 1} hacia arriba`}
                     onClick={() => moverLinea(i, -1)}
                     disabled={i === 0}
                   >
-                    ↑
+                    <ArrowUpIcon />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-xs"
                     aria-label={`Mover línea ${i + 1} hacia abajo`}
                     onClick={() => moverLinea(i, 1)}
                     disabled={i === lineas.length - 1}
                   >
-                    ↓
+                    <ArrowDownIcon />
                   </button>
                 </div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
+                <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
                   Quitar
                 </button>
               </div>
@@ -664,11 +664,10 @@ export function CotizacionForm({
           encabezado (ej. PREPARACIÓN, OBRA, ENTREGA). Si no agregas ninguna actividad, el PDF omite esta sección.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {/* Igual que en líneas: encabezado solo visual, se oculta en movil. Cada input lleva
+              su propio aria-label — revisar ambos lugares si se agrega/quita una columna. */}
           {cronograma.length > 0 && (
-            <div
-              style={{ display: "grid", gridTemplateColumns: "110px 1fr 70px 70px 140px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
-              aria-hidden="true"
-            >
+            <div className="cronograma-header-grid" style={{ fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }} aria-hidden="true">
               <span>Sección</span>
               <span>Actividad</span>
               <span>Día inicio</span>
@@ -678,13 +677,14 @@ export function CotizacionForm({
             </div>
           )}
           {cronograma.map((a, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "110px 1fr 70px 70px 140px auto", gap: 8, alignItems: "center" }}>
+            <div key={i} className="cronograma-row-grid">
               <input
                 type="text"
                 placeholder="Sección"
                 aria-label={`Sección (actividad ${i + 1})`}
                 value={a.seccion}
                 onChange={(e) => updateActividad(i, "seccion", e.target.value)}
+                style={lineaInputStyle}
               />
               <input
                 type="text"
@@ -692,6 +692,7 @@ export function CotizacionForm({
                 aria-label={`Actividad (fila ${i + 1})`}
                 value={a.actividad}
                 onChange={(e) => updateActividad(i, "actividad", e.target.value)}
+                style={lineaInputStyle}
               />
               <input
                 type="number"
@@ -700,6 +701,7 @@ export function CotizacionForm({
                 aria-label={`Día de inicio (actividad ${i + 1})`}
                 value={a.diaInicio}
                 onChange={(e) => updateActividad(i, "diaInicio", Number(e.target.value))}
+                style={lineaInputStyle}
               />
               <input
                 type="number"
@@ -708,11 +710,13 @@ export function CotizacionForm({
                 aria-label={`Duración en días (actividad ${i + 1})`}
                 value={a.duracionDias}
                 onChange={(e) => updateActividad(i, "duracionDias", Number(e.target.value))}
+                style={lineaInputStyle}
               />
               <select
                 value={a.tipo}
                 aria-label={`Tipo de actividad (fila ${i + 1})`}
                 onChange={(e) => updateActividad(i, "tipo", e.target.value)}
+                style={lineaInputStyle}
               >
                 {TIPOS_ACTIVIDAD.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -720,7 +724,7 @@ export function CotizacionForm({
                   </option>
                 ))}
               </select>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeActividad(i)}>
+              <button type="button" className="btn btn-ghost btn-xs" onClick={() => removeActividad(i)}>
                 Quitar
               </button>
             </div>

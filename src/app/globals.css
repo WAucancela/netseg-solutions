@@ -292,6 +292,15 @@ textarea {
   border-radius: 7px;
   min-height: 44px;
 }
+/* Para controles dentro de una fila densa (línea de cotización, actividad de
+   cronograma) junto a inputs angostos — .btn-sm (44px) se ve desalineado ahí.
+   Sigue por sobre el mínimo de 24px CSS px que exige WCAG 2.2 AA. */
+.btn-xs {
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  min-height: 32px;
+}
 
 /* hero */
 .hero {
@@ -1033,8 +1042,42 @@ textarea {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .row2 {
+    grid-template-columns: 1fr;
+  }
+}
+.linea-header-grid,
+.linea-row-grid {
+  display: grid;
+  grid-template-columns: 100px 1fr 70px 70px 100px 56px auto;
+  gap: 8px;
+}
+.linea-row-grid {
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .linea-header-grid {
+    display: none;
+  }
+  .linea-row-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.cronograma-header-grid,
+.cronograma-row-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr 70px 70px 140px auto;
+  gap: 8px;
+}
+.cronograma-row-grid {
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .cronograma-header-grid {
+    display: none;
+  }
+  .cronograma-row-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1232,7 +1275,8 @@ footer h5 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 12px 10px;
+  min-height: 44px;
   border-radius: 8px;
   color: var(--muted);
   text-decoration: none;
