@@ -198,7 +198,7 @@ export function CotizacionForm({
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
   }
   function agregarProducto(p: ProductoBuscado) {
-    const nueva: Linea = { categoria: "", descripcion: p.nombre, cantidad: "1", unidad: p.unidad, precioUnitario: precioSugerido(p) };
+    const nueva: Linea = { categoria: p.categoria, descripcion: p.nombre, cantidad: "1", unidad: p.unidad, precioUnitario: precioSugerido(p) };
     setLineas((prev) => {
       // Si solo hay una línea en blanco (el estado inicial del formulario), se reemplaza en vez
       // de dejarla huérfana junto a la nueva.

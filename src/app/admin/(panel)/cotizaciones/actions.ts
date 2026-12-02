@@ -14,6 +14,7 @@ type LineaInput = { categoria: string | null; descripcion: string; cantidad: num
 export type ProductoBuscado = {
   id: string;
   nombre: string;
+  categoria: string;
   sku: string | null;
   unidad: string;
   costoUnitario: number | null;
@@ -39,7 +40,7 @@ export async function buscarProductos(query: string): Promise<ProductoBuscado[]>
     },
     orderBy: { nombre: "asc" },
     take: 20,
-    select: { id: true, nombre: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
+    select: { id: true, nombre: true, categoria: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
   });
 
   return productos.map((p) => ({
