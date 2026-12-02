@@ -47,13 +47,13 @@ function precioSugerido(p: ProductoBuscado): string {
   return String(Math.round(conMargen * 100) / 100);
 }
 
-function BuscadorProductos({ indice, onSeleccionar }: { indice: number; onSeleccionar: (p: ProductoBuscado) => void }) {
+function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: string; onSeleccionar: (p: ProductoBuscado) => void }) {
   const [termino, setTermino] = useState("");
   const [resultados, setResultados] = useState<ProductoBuscado[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
-  const resultadosId = `buscador-productos-resultados-${indice}`;
+  const resultadosId = `buscador-productos-resultados-${id}`;
 
   useEffect(() => {
     const q = termino.trim();
@@ -92,7 +92,7 @@ function BuscadorProductos({ indice, onSeleccionar }: { indice: number; onSelecc
       <input
         type="text"
         placeholder="Buscar producto del inventario por nombre o SKU..."
-        aria-label={`Buscar producto para la línea ${indice + 1}`}
+        aria-label={label}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={abierto && termino.trim().length >= 2}
@@ -197,10 +197,14 @@ export function CotizacionForm({
   function updateLinea(i: number, field: keyof Linea, value: string) {
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
   }
-  function aplicarProducto(i: number, p: ProductoBuscado) {
-    setLineas((prev) =>
-      prev.map((l, idx) => (idx === i ? { ...l, descripcion: p.nombre, unidad: p.unidad, precioUnitario: precioSugerido(p) } : l))
-    );
+  function agregarProducto(p: ProductoBuscado) {
+    const nueva: Linea = { categoria: "", descripcion: p.nombre, cantidad: "1", unidad: p.unidad, precioUnitario: precioSugerido(p) };
+    setLineas((prev) => {
+      // Si solo hay una línea en blanco (el estado inicial del formulario), se reemplaza en vez
+      // de dejarla huérfana junto a la nueva.
+      const soloUnaEnBlanco = prev.length === 1 && !prev[0].categoria && !prev[0].descripcion && !prev[0].precioUnitario;
+      return soloUnaEnBlanco ? [nueva] : [...prev, nueva];
+    });
   }
   function addLinea() {
     setLineas((prev) => [...prev, { categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]);
@@ -322,10 +326,18 @@ export function CotizacionForm({
       <div className="field" style={{ marginTop: 6 }}>
         <label>Líneas de detalle</label>
         <p style={{ color: "var(--muted)", fontSize: ".8rem", marginTop: -4, marginBottom: 8 }}>
-          Busca un producto del inventario para autocompletar descripción, unidad y precio (editable después), o
-          escribe la línea manualmente. La categoría agrupa líneas consecutivas bajo un mismo encabezado en el PDF
-          (ej. &quot;EQUIPOS DE ENERGIZACIÓN&quot;). Déjala vacía si no necesitas agrupar.
+          Busca un producto del inventario y selecciónalo para agregarlo como línea nueva (los campos quedan
+          editables después), o usa &quot;Agregar línea&quot; para escribir una línea en blanco. La categoría agrupa
+          líneas consecutivas bajo un mismo encabezado en el PDF (ej. &quot;EQUIPOS DE ENERGIZACIÓN&quot;). Déjala
+          vacía si no necesitas agrupar.
         </p>
+        <div style={{ marginBottom: 10 }}>
+          <BuscadorProductos
+            id="nueva-linea"
+            label="Buscar producto del inventario para agregar una línea nueva"
+            onSeleccionar={agregarProducto}
+          />
+        </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {lineas.length > 0 && (
             <div
@@ -344,7 +356,6 @@ export function CotizacionForm({
               key={i}
               style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}
             >
-              <BuscadorProductos indice={i} onSeleccionar={(p) => aplicarProducto(i, p)} />
               <input
                 type="text"
                 placeholder="Categoría (opcional, ej. ESTRUCTURA Y TENDIDO)"
