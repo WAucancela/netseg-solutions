@@ -201,6 +201,99 @@ function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: st
   );
 }
 
+function ClienteSelector({
+  clientes,
+  valorInicial,
+}: {
+  clientes: { id: string; razonSocial: string }[];
+  valorInicial: string;
+}) {
+  const inicial = clientes.find((c) => c.id === valorInicial) ?? null;
+  const [clienteId, setClienteId] = useState(valorInicial);
+  const [termino, setTermino] = useState(inicial?.razonSocial ?? "");
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onClickFuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
+      }
+    }
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
+  }, []);
+
+  const resultados =
+    termino.trim().length === 0
+      ? clientes
+      : clientes.filter((c) => c.razonSocial.toLowerCase().includes(termino.trim().toLowerCase()));
+
+  return (
+    <div ref={contenedorRef} style={{ position: "relative" }}>
+      <input type="hidden" name="clienteId" value={clienteId} />
+      <input
+        id="clienteId"
+        type="text"
+        placeholder="Busca un cliente por razón social..."
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        aria-controls="cliente-selector-resultados"
+        value={termino}
+        onChange={(e) => {
+          setTermino(e.target.value);
+          setClienteId("");
+          setAbierto(true);
+        }}
+        onFocus={() => setAbierto(true)}
+      />
+      {abierto && (
+        <div
+          id="cliente-selector-resultados"
+          className="admin-card"
+          role="listbox"
+          aria-label="Resultados de búsqueda de clientes"
+          style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 20, maxHeight: 280, overflowY: "auto", padding: 6 }}
+        >
+          {resultados.length === 0 ? (
+            <p style={{ color: "var(--muted)", fontSize: ".82rem", padding: 8 }}>Sin resultados para &quot;{termino}&quot;.</p>
+          ) : (
+            resultados.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="option"
+                aria-selected={c.id === clienteId}
+                onClick={() => {
+                  setClienteId(c.id);
+                  setTermino(c.razonSocial);
+                  setAbierto(false);
+                }}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  fontSize: ".86rem",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                {c.razonSocial}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CotizacionForm({
   action,
   clientes,
@@ -260,6 +353,15 @@ export function CotizacionForm({
   function removeLinea(i: number) {
     setLineas((prev) => prev.filter((_, idx) => idx !== i));
   }
+  function moverLinea(i: number, direccion: -1 | 1) {
+    setLineas((prev) => {
+      const destino = i + direccion;
+      if (destino < 0 || destino >= prev.length) return prev;
+      const copia = [...prev];
+      [copia[i], copia[destino]] = [copia[destino], copia[i]];
+      return copia;
+    });
+  }
 
   function updateActividad(i: number, field: keyof ActividadCronograma, value: string | number) {
     setCronograma((prev) => prev.map((a, idx) => (idx === i ? { ...a, [field]: value } : a)));
@@ -292,16 +394,7 @@ export function CotizacionForm({
       <div className="row2">
         <div className="field">
           <label htmlFor="clienteId">Cliente</label>
-          <select id="clienteId" name="clienteId" defaultValue={inicial?.clienteId ?? clientePreseleccionado ?? ""} required>
-            <option value="" disabled>
-              Selecciona un cliente
-            </option>
-            {clientes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.razonSocial}
-              </option>
-            ))}
-          </select>
+          <ClienteSelector clientes={clientes} valorInicial={inicial?.clienteId ?? clientePreseleccionado ?? ""} />
         </div>
         <div className="field">
           <label htmlFor="estado">Estado</label>
@@ -452,7 +545,7 @@ export function CotizacionForm({
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {lineas.length > 0 && (
             <div
-              style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
+              style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px 56px auto", gap: 8, fontSize: ".74rem", color: "var(--muted)", padding: "0 2px" }}
               aria-hidden="true"
             >
               <span>Categoría</span>
@@ -461,6 +554,7 @@ export function CotizacionForm({
               <span>Unidad</span>
               <span>Precio unit.</span>
               <span />
+              <span />
             </div>
           )}
           {lineas.map((l, i) => (
@@ -468,7 +562,7 @@ export function CotizacionForm({
               key={i}
               style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}
             >
-              <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px auto", gap: 8, alignItems: "center" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 70px 70px 100px 56px auto", gap: 8, alignItems: "center" }}>
                 <input
                   type="text"
                   placeholder="Categoría"
@@ -511,6 +605,26 @@ export function CotizacionForm({
                   onChange={(e) => updateLinea(i, "precioUnitario", e.target.value)}
                   style={lineaInputStyle}
                 />
+                <div style={{ display: "flex", gap: 2 }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    aria-label={`Mover línea ${i + 1} hacia arriba`}
+                    onClick={() => moverLinea(i, -1)}
+                    disabled={i === 0}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    aria-label={`Mover línea ${i + 1} hacia abajo`}
+                    onClick={() => moverLinea(i, 1)}
+                    disabled={i === lineas.length - 1}
+                  >
+                    ↓
+                  </button>
+                </div>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeLinea(i)} disabled={lineas.length === 1}>
                   Quitar
                 </button>
