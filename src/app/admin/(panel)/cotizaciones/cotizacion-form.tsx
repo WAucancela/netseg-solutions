@@ -15,6 +15,7 @@ type CotizacionInicial = {
   fecha: string;
   validaHasta: string | null;
   ivaPct: number;
+  descuentoPct: number;
   margenAplicadoPct: number | null;
   estado: string;
   proyecto: string | null;
@@ -29,10 +30,12 @@ type CotizacionInicial = {
   lineas: Linea[];
 };
 
-function totales(lineas: Linea[], ivaPct: number) {
+function totales(lineas: Linea[], ivaPct: number, descuentoPct: number) {
   const subtotal = lineas.reduce((acc, l) => acc + (Number(l.cantidad) || 0) * (Number(l.precioUnitario) || 0), 0);
-  const iva = subtotal * (ivaPct / 100);
-  return { subtotal, iva, total: subtotal + iva };
+  const descuento = subtotal * (descuentoPct / 100);
+  const baseConDescuento = subtotal - descuento;
+  const iva = baseConDescuento * (ivaPct / 100);
+  return { subtotal, descuento, baseConDescuento, iva, total: baseConDescuento + iva };
 }
 
 const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -324,6 +327,7 @@ export function CotizacionForm({
       : [{ categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]
   );
   const [ivaPct, setIvaPct] = useState(inicial?.ivaPct ?? 15);
+  const [descuentoPct, setDescuentoPct] = useState(inicial?.descuentoPct ?? 0);
   const [cronograma, setCronograma] = useState<ActividadCronograma[]>(inicial?.cronograma ?? []);
   const [validezOferta, setValidezOferta] = useState(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
   const [validezPersonalizada, setValidezPersonalizada] = useState(
@@ -383,7 +387,7 @@ export function CotizacionForm({
     setCronograma((prev) => prev.filter((_, idx) => idx !== i));
   }
 
-  const { subtotal, iva, total } = totales(lineas, ivaPct);
+  const { subtotal, descuento, iva, total } = totales(lineas, ivaPct, descuentoPct);
 
   return (
     <form action={formAction} className="admin-card">
@@ -537,6 +541,20 @@ export function CotizacionForm({
         </div>
       </div>
 
+      <div className="field">
+        <label htmlFor="descuentoPct">Descuento (%, sobre el subtotal)</label>
+        <input
+          id="descuentoPct"
+          name="descuentoPct"
+          type="number"
+          step="0.1"
+          min="0"
+          max="100"
+          value={descuentoPct}
+          onChange={(e) => setDescuentoPct(Number(e.target.value))}
+        />
+      </div>
+
       <div className="field" style={{ marginTop: 6 }}>
         <label>Líneas de detalle</label>
         <p style={{ color: "var(--muted)", fontSize: ".8rem", marginTop: -4, marginBottom: 8 }}>
@@ -653,6 +671,12 @@ export function CotizacionForm({
           <span>Subtotal</span>
           <span className="mono">{fmt(subtotal)}</span>
         </div>
+        {descuentoPct > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".88rem", marginBottom: 4, color: "var(--muted)" }}>
+            <span>Descuento ({descuentoPct}%)</span>
+            <span className="mono">-{fmt(descuento)}</span>
+          </div>
+        )}
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".88rem", marginBottom: 4 }}>
           <span>IVA ({ivaPct}%)</span>
           <span className="mono">{fmt(iva)}</span>

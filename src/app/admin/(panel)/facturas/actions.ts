@@ -46,7 +46,7 @@ export async function crearFactura(
   if (!clienteId) return { error: "Selecciona un cliente" };
   if (!lineas || lineas.length === 0) return { error: "Agrega al menos una línea" };
 
-  const emisor = getEmisorConfig();
+  const emisor = await getEmisorConfig();
   const secuencial = await reservarSecuencial();
   const numero = emisor
     ? generarNumeroComprobante(emisor, secuencial)
@@ -79,7 +79,7 @@ export async function crearFacturaDesdeCotizacion(cotizacionId: string) {
   const existente = await prisma.factura.findUnique({ where: { cotizacionId } });
   if (existente) redirect(`/admin/facturas/${existente.id}`);
 
-  const emisor = getEmisorConfig();
+  const emisor = await getEmisorConfig();
   const secuencial = await reservarSecuencial();
   const numero = emisor
     ? generarNumeroComprobante(emisor, secuencial)
@@ -91,6 +91,7 @@ export async function crearFacturaDesdeCotizacion(cotizacionId: string) {
       clienteId: cotizacion.clienteId,
       cotizacionId: cotizacion.id,
       ivaPct: cotizacion.ivaPct,
+      descuentoPct: cotizacion.descuentoPct,
       lineas: {
         create: cotizacion.lineas.map((l, orden) => ({
           descripcion: l.descripcion,
@@ -110,9 +111,9 @@ export async function generarXmlYClave(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
 
-  const emisor = getEmisorConfig();
+  const emisor = await getEmisorConfig();
   if (!emisor) {
-    return { error: "Configura NETSEG_RUC y los demás datos del emisor en .env antes de generar el XML." };
+    return { error: "Configura el RUC y los demás datos del emisor en Cotizaciones → Marca y plantilla antes de generar el XML." };
   }
 
   const factura = await prisma.factura.findUnique({

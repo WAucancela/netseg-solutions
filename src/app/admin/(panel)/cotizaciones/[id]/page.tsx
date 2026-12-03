@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { guardarCotizacion, eliminarCotizacion, duplicarCotizacion } from "../actions";
@@ -7,17 +8,27 @@ import { CotizacionForm } from "../cotizacion-form";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { parseCronograma } from "@/lib/cronograma";
+import { formatFechaHora } from "@/lib/dates";
+import { EnviarCotizacionButton } from "./enviar-cotizacion-button";
+import { AdjuntosCotizacion } from "./adjuntos-cotizacion";
 
 export const dynamic = "force-dynamic";
 
 export default async function CotizacionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [cotizacion, clientes, facturaExistente] = await Promise.all([
-    prisma.cotizacion.findUnique({ where: { id }, include: { lineas: { orderBy: { orden: "asc" } }, cliente: true } }),
+    prisma.cotizacion.findUnique({
+      where: { id },
+      include: { lineas: { orderBy: { orden: "asc" } }, cliente: true, adjuntos: { orderBy: { createdAt: "desc" } } },
+    }),
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     prisma.factura.findUnique({ where: { cotizacionId: id } }),
   ]);
   if (!cotizacion) notFound();
+
+  const host = (await headers()).get("host") ?? "localhost:3000";
+  const proto = host.startsWith("localhost") ? "http" : "https";
+  const pdfUrl = `${proto}://${host}/admin/cotizaciones/${cotizacion.id}/pdf`;
 
   const origenId = cotizacion.cotizacionOrigenId ?? cotizacion.id;
   const versiones = await prisma.cotizacion.findMany({
@@ -38,6 +49,15 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
           <a href={`/admin/cotizaciones/${cotizacion.id}/pdf`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
             Descargar PDF
           </a>
+          {cotizacion.estado === "BORRADOR" && (
+            <EnviarCotizacionButton
+              cotizacionId={cotizacion.id}
+              clienteEmail={cotizacion.cliente.email}
+              clienteNombre={cotizacion.cliente.nombreComercial || cotizacion.cliente.razonSocial}
+              numero={cotizacion.numero}
+              pdfUrl={pdfUrl}
+            />
+          )}
           {facturaExistente ? (
             <Link href={`/admin/facturas/${facturaExistente.id}`} className="btn btn-ghost btn-sm">
               Ver factura {facturaExistente.numero}
@@ -101,6 +121,21 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
         </p>
       )}
 
+      {(cotizacion.enviadaEn || cotizacion.fechaRespuestaCliente) && (
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>
+          {cotizacion.enviadaEn && <>Enviada al cliente el {formatFechaHora(cotizacion.enviadaEn)}. </>}
+          {cotizacion.fechaRespuestaCliente && (
+            <>
+              El cliente respondió <strong>{cotizacion.estado === "ACEPTADA" ? "Aceptada" : "Rechazada"}</strong> el{" "}
+              {formatFechaHora(cotizacion.fechaRespuestaCliente)} desde el portal.
+              {cotizacion.motivoRechazo && <> Motivo: {cotizacion.motivoRechazo}</>}
+            </>
+          )}
+        </p>
+      )}
+
+      <AdjuntosCotizacion cotizacionId={cotizacion.id} adjuntos={cotizacion.adjuntos} />
+
       <CotizacionForm
         action={guardarCotizacion.bind(null, cotizacion.id)}
         clientes={clientes}
@@ -110,6 +145,7 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
           fecha: cotizacion.fecha.toISOString(),
           validaHasta: cotizacion.validaHasta ? cotizacion.validaHasta.toISOString() : null,
           ivaPct: Number(cotizacion.ivaPct),
+          descuentoPct: Number(cotizacion.descuentoPct),
           margenAplicadoPct: cotizacion.margenAplicadoPct === null ? null : Number(cotizacion.margenAplicadoPct),
           estado: cotizacion.estado,
           proyecto: cotizacion.proyecto,

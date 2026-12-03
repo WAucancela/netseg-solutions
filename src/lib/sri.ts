@@ -2,13 +2,16 @@
  * Utilidades de facturación electrónica SRI (Ecuador).
  *
  * Implementa la clave de acceso de 49 dígitos y el XML base de una factura
- * según la ficha técnica de comprobantes electrónicos del SRI. Lo que NO
- * hace esta librería: firmar el XML (XAdES-BES con el .p12 del RUC) ni
- * enviarlo a los web services de recepción/autorización del SRI — ambos
- * pasos requieren el certificado de firma electrónica real de NetSeg, que
- * no existe en este entorno de desarrollo. Ver README para el flujo manual
- * mientras tanto.
+ * según la ficha técnica de comprobantes electrónicos del SRI, y firma ese
+ * XML (XAdES-BES) con el certificado .p12 que se sube desde el admin
+ * ("Cotizaciones → Marca y plantilla → Facturación electrónica (SRI)").
+ * Lo que esta librería NO hace todavía: enviar el XML firmado a los web
+ * services de recepción/autorización del SRI — eso necesita probarse contra
+ * el ambiente de pruebas del SRI con un certificado real, que no existe en
+ * este entorno de desarrollo. Ver `enviarComprobanteSri` más abajo.
  */
+
+import { prisma } from "@/lib/prisma";
 
 export type EmisorConfig = {
   ruc: string;
@@ -20,17 +23,19 @@ export type EmisorConfig = {
   ambiente: "1" | "2"; // 1 = pruebas, 2 = producción
 };
 
-export function getEmisorConfig(): EmisorConfig | null {
-  const ruc = process.env.NETSEG_RUC;
+export async function getEmisorConfig(): Promise<EmisorConfig | null> {
+  const config = await prisma.configuracion.findUnique({ where: { id: "global" } });
+  if (!config) return null;
+  const ruc = config.empresaRuc.trim();
   if (!ruc || ruc.length !== 13) return null;
   return {
     ruc,
-    razonSocial: process.env.NETSEG_RAZON_SOCIAL ?? "NETSEG SOLUTIONS",
-    nombreComercial: process.env.NETSEG_NOMBRE_COMERCIAL ?? "NetSeg Solutions",
-    establecimiento: process.env.NETSEG_ESTABLECIMIENTO ?? "001",
-    puntoEmision: process.env.NETSEG_PUNTO_EMISION ?? "001",
-    direccionMatriz: process.env.NETSEG_DIRECCION ?? "Quito, Ecuador",
-    ambiente: process.env.NETSEG_AMBIENTE === "2" ? "2" : "1",
+    razonSocial: config.empresaNombre || "NETSEG SOLUTIONS",
+    nombreComercial: config.empresaNombre || "NetSeg Solutions",
+    establecimiento: config.sriEstablecimiento || "001",
+    puntoEmision: config.sriPuntoEmision || "001",
+    direccionMatriz: config.empresaDireccion || "",
+    ambiente: config.sriAmbiente === "2" ? "2" : "1",
   };
 }
 

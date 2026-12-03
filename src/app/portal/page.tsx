@@ -10,7 +10,9 @@ import {
   ClipboardCheckIcon,
 } from "@/components/admin-icons";
 import { SolicitudForm } from "./solicitud-form";
+import { CotizacionRespuesta } from "./cotizacion-respuesta";
 import { formatFecha, formatFechaHora } from "@/lib/dates";
+import { totalConDescuento } from "@/lib/totales";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +24,9 @@ const TIPO_SOLICITUD_LABEL: Record<string, string> = {
   SOPORTE: "Soporte técnico",
 };
 
-function totalDe(lineas: { cantidad: unknown; precioUnitario: unknown }[], ivaPct: unknown) {
+function totalDe(lineas: { cantidad: unknown; precioUnitario: unknown }[], ivaPct: unknown, descuentoPct: unknown = 0) {
   const subtotal = lineas.reduce((acc, l) => acc + Number(l.cantidad) * Number(l.precioUnitario), 0);
-  return subtotal * (1 + Number(ivaPct) / 100);
+  return totalConDescuento(subtotal, Number(ivaPct), Number(descuentoPct));
 }
 
 export default async function PortalPage() {
@@ -63,7 +65,7 @@ export default async function PortalPage() {
   const facturasEmitidas = cliente.facturas.filter((f) => f.estado === "GENERADA").length;
   const totalFacturado = cliente.facturas
     .filter((f) => f.estado === "GENERADA")
-    .reduce((acc, f) => acc + totalDe(f.lineas, f.ivaPct), 0);
+    .reduce((acc, f) => acc + totalDe(f.lineas, f.ivaPct, f.descuentoPct), 0);
   const solicitudesAbiertas = cliente.solicitudes.filter((s) => s.estado === "NUEVA" || s.estado === "EN_PROCESO").length;
 
   const stats = [
@@ -236,6 +238,7 @@ export default async function PortalPage() {
                 <th>Fecha</th>
                 <th>Total</th>
                 <th>Estado</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -246,9 +249,15 @@ export default async function PortalPage() {
                     {c.version > 1 && <span style={{ color: "var(--muted)" }}> · v{c.version}</span>}
                   </td>
                   <td style={{ fontSize: ".84rem" }}>{formatFecha(c.fecha)}</td>
-                  <td className="mono">{fmt(totalDe(c.lineas, c.ivaPct))}</td>
+                  <td className="mono">{fmt(totalDe(c.lineas, c.ivaPct, c.descuentoPct))}</td>
                   <td>
                     <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
+                  </td>
+                  <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <a href={`/admin/cotizaciones/${c.id}/pdf`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-xs">
+                      PDF
+                    </a>
+                    {c.estado === "ENVIADA" && <CotizacionRespuesta id={c.id} numero={c.numero} />}
                   </td>
                 </tr>
               ))}
@@ -288,7 +297,7 @@ export default async function PortalPage() {
                 <tr key={f.id}>
                   <td className="mono">{f.numero}</td>
                   <td style={{ fontSize: ".84rem" }}>{formatFechaHora(f.fecha)}</td>
-                  <td className="mono">{fmt(totalDe(f.lineas, f.ivaPct))}</td>
+                  <td className="mono">{fmt(totalDe(f.lineas, f.ivaPct, f.descuentoPct))}</td>
                   <td>
                     <span className={`badge-estado ${f.estado}`}>{f.estado}</span>
                   </td>

@@ -75,9 +75,22 @@ const GRUPOS_TECNICO: { label: string | null; links: NavLink[] }[] = [
   },
 ];
 
-export function AdminNav({ rol }: { rol: "ADMIN" | "TECNICO" | "CLIENTE" }) {
+const GRUPOS_VENDEDOR: { label: string | null; links: NavLink[] }[] = [
+  { label: null, links: [{ href: "/admin", label: "Resumen", icon: GridIcon, exact: true }] },
+  {
+    label: "Comercial",
+    links: [
+      { href: "/admin/prospectos", label: "Prospectos", icon: UserPlusIcon },
+      { href: "/admin/solicitudes", label: "Solicitudes", icon: ClipboardCheckIcon },
+      { href: "/admin/clientes", label: "Clientes", icon: BuildingIcon },
+      { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ReceiptIcon },
+    ],
+  },
+];
+
+export function AdminNav({ rol }: { rol: "ADMIN" | "VENDEDOR" | "TECNICO" | "CLIENTE" }) {
   const pathname = usePathname();
-  const grupos = rol === "TECNICO" ? GRUPOS_TECNICO : GRUPOS_ADMIN;
+  const grupos = rol === "TECNICO" ? GRUPOS_TECNICO : rol === "VENDEDOR" ? GRUPOS_VENDEDOR : GRUPOS_ADMIN;
 
   useEffect(() => {
     document.querySelector(".admin-shell")?.classList.remove("sidebar-open");

@@ -6,6 +6,11 @@ export const config = {
 };
 
 const TECNICO_PREFIXES = ["/admin/mis-tareas"];
+const VENDEDOR_PREFIXES = ["/admin/prospectos", "/admin/solicitudes", "/admin/clientes", "/admin/cotizaciones"];
+// El cliente recibe el link al PDF de su propia cotización por correo; esta es la única ruta
+// bajo /admin a la que puede entrar un CLIENTE (el chequeo de que sea SU cotización vive en la
+// propia ruta). Todo lo demás de /admin sigue redirigiendo a un CLIENTE hacia /portal.
+const PDF_COTIZACION_REGEX = /^\/admin\/cotizaciones\/[^/]+\/pdf$/;
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -32,6 +37,9 @@ export async function proxy(request: NextRequest) {
 
   // pathname is under /admin from here on
   if (session.rol === "CLIENTE") {
+    if (PDF_COTIZACION_REGEX.test(pathname)) {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL("/portal", request.url));
   }
 
@@ -39,6 +47,13 @@ export async function proxy(request: NextRequest) {
     const permitido = TECNICO_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
     if (!permitido) {
       return NextResponse.redirect(new URL("/admin/mis-tareas", request.url));
+    }
+  }
+
+  if (session.rol === "VENDEDOR") {
+    const permitido = pathname === "/admin" || VENDEDOR_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    if (!permitido) {
+      return NextResponse.redirect(new URL("/admin/cotizaciones", request.url));
     }
   }
 

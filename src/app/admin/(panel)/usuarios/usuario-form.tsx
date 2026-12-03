@@ -43,6 +43,7 @@ export function UsuarioForm({
           <label htmlFor="rol">Rol</label>
           <select id="rol" name="rol" value={rol} onChange={(e) => setRol(e.target.value)}>
             <option value="ADMIN">Administrador</option>
+            <option value="VENDEDOR">Vendedor</option>
             <option value="TECNICO">Técnico</option>
             <option value="CLIENTE">Cliente</option>
           </select>

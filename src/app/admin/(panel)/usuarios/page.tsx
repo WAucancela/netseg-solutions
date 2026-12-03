@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const ROL_LABEL: Record<string, string> = {
   ADMIN: "Administrador",
+  VENDEDOR: "Vendedor",
   TECNICO: "Técnico",
   CLIENTE: "Cliente",
 };

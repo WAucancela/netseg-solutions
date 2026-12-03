@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EstadoCotizacion, Prisma } from "@/generated/prisma/client";
 import { parseCronograma } from "@/lib/cronograma";
-import { getSession } from "@/lib/auth";
+import { getSession, puedeVender } from "@/lib/auth";
 
 export type CotizacionFormState = { error: string };
 
@@ -23,7 +23,7 @@ export type ProductoBuscado = {
 
 export async function buscarProductos(query: string): Promise<ProductoBuscado[]> {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return [];
+  if (!puedeVender(session)) return [];
 
   const q = query.trim();
   if (q.length < 2) return [];
@@ -93,12 +93,14 @@ export async function guardarCotizacion(
   formData: FormData
 ): Promise<CotizacionFormState> {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+  if (!puedeVender(session)) return { error: "No tienes permiso para esta acción" };
 
   const clienteId = String(formData.get("clienteId") ?? "").trim();
   const fechaRaw = String(formData.get("fecha") ?? "").trim();
   const validaHastaRaw = String(formData.get("validaHasta") ?? "").trim();
   const ivaPct = Number(formData.get("ivaPct") ?? 15);
+  const descuentoPctRaw = String(formData.get("descuentoPct") ?? "").trim();
+  const descuentoPct = descuentoPctRaw === "" ? 0 : Number(descuentoPctRaw);
   const margenRaw = String(formData.get("margenAplicadoPct") ?? "").trim();
   const estado = String(formData.get("estado") ?? "BORRADOR") as EstadoCotizacion;
   const proyecto = String(formData.get("proyecto") ?? "").trim();
@@ -120,12 +122,16 @@ export async function guardarCotizacion(
 
   if (!clienteId) return { error: "Selecciona un cliente" };
   if (!lineas || lineas.length === 0) return { error: "Agrega al menos una línea con descripción, cantidad y precio" };
+  if (!Number.isFinite(descuentoPct) || descuentoPct < 0 || descuentoPct > 100) {
+    return { error: "El descuento debe ser un porcentaje entre 0 y 100" };
+  }
 
   const data = {
     clienteId,
     fecha: fechaRaw === "" ? new Date() : new Date(fechaRaw),
     validaHasta: validaHastaRaw === "" ? null : new Date(validaHastaRaw),
     ivaPct,
+    descuentoPct,
     margenAplicadoPct: margenRaw === "" ? null : Number(margenRaw),
     estado,
     proyecto: proyecto || null,
@@ -191,7 +197,7 @@ export async function guardarCotizacion(
 
 export async function duplicarCotizacion(id: string) {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return;
+  if (!puedeVender(session)) return;
 
   const origen = await prisma.cotizacion.findUnique({ where: { id }, include: { lineas: { orderBy: { orden: "asc" } } } });
   if (!origen) return;
@@ -205,6 +211,7 @@ export async function duplicarCotizacion(id: string) {
         clienteId: origen.clienteId,
         fecha: new Date(),
         ivaPct: origen.ivaPct,
+        descuentoPct: origen.descuentoPct,
         margenAplicadoPct: origen.margenAplicadoPct,
         estado: "BORRADOR",
         proyecto: origen.proyecto,
@@ -236,7 +243,7 @@ export async function duplicarCotizacion(id: string) {
 
 export async function eliminarCotizacion(id: string) {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") redirect(`/admin/cotizaciones/${id}`);
+  if (!puedeVender(session)) redirect(`/admin/cotizaciones/${id}`);
 
   const factura = await prisma.factura.findUnique({ where: { cotizacionId: id }, select: { id: true } });
   if (factura) {
@@ -248,6 +255,21 @@ export async function eliminarCotizacion(id: string) {
   await prisma.cotizacion.delete({ where: { id } });
   revalidatePath("/admin/cotizaciones");
   redirect("/admin/cotizaciones");
+}
+
+// Se llama cuando el admin hace clic en "Enviar cotización" (abre el cliente de correo del
+// propio admin con el link al PDF ya armado) — registra que se mandó, aunque no podamos saber
+// con certeza si el correo salió realmente, ya que un mailto: no da esa confirmación.
+export async function marcarCotizacionEnviada(id: string) {
+  const session = await getSession();
+  if (!puedeVender(session)) return;
+
+  const cotizacion = await prisma.cotizacion.findUnique({ where: { id }, select: { estado: true } });
+  if (!cotizacion || cotizacion.estado !== "BORRADOR") return;
+
+  await prisma.cotizacion.update({ where: { id }, data: { estado: "ENVIADA", enviadaEn: new Date() } });
+  revalidatePath(`/admin/cotizaciones/${id}`);
+  revalidatePath("/admin/cotizaciones");
 }
 
 export type PlantillaFormState = { error: string };
@@ -266,8 +288,29 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
   const formaPagoTexto = String(formData.get("formaPagoTexto") ?? "").trim();
   const requisitosTexto = String(formData.get("requisitosTexto") ?? "").trim();
   const alcanceTexto = String(formData.get("alcanceTexto") ?? "").trim();
+  const sriEstablecimiento = String(formData.get("sriEstablecimiento") ?? "001").trim() || "001";
+  const sriPuntoEmision = String(formData.get("sriPuntoEmision") ?? "001").trim() || "001";
+  const sriAmbiente = formData.get("sriAmbiente") === "2" ? "2" : "1";
+  const sriCertificadoPasswordRaw = String(formData.get("sriCertificadoPassword") ?? "");
 
   if (!empresaNombre) return { error: "El nombre de la empresa es obligatorio" };
+
+  const certificadoFile = formData.get("sriCertificado");
+  let sriCertificadoUrl: string | undefined;
+  if (certificadoFile instanceof File && certificadoFile.size > 0) {
+    if (certificadoFile.size > 2 * 1024 * 1024) {
+      return { error: "El certificado no puede superar los 2 MB" };
+    }
+    const { put } = await import("@vercel/blob");
+    const { randomUUID } = await import("crypto");
+    const anterior = await prisma.configuracion.findUnique({ where: { id: "global" }, select: { sriCertificadoUrl: true } });
+    const blob = await put(`sri-certificados/${randomUUID()}.p12`, certificadoFile, { access: "private" });
+    sriCertificadoUrl = blob.url;
+    if (anterior?.sriCertificadoUrl) {
+      const { del } = await import("@vercel/blob");
+      await del(anterior.sriCertificadoUrl).catch(() => {});
+    }
+  }
 
   const data = {
     empresaNombre,
@@ -280,6 +323,11 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
     formaPagoTexto,
     requisitosTexto,
     alcanceTexto,
+    sriEstablecimiento,
+    sriPuntoEmision,
+    sriAmbiente,
+    ...(sriCertificadoUrl ? { sriCertificadoUrl } : {}),
+    ...(sriCertificadoPasswordRaw ? { sriCertificadoPassword: sriCertificadoPasswordRaw } : {}),
   };
 
   await prisma.configuracion.upsert({

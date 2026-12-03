@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { InvoiceIcon } from "@/components/admin-icons";
 import { formatFechaHora } from "@/lib/dates";
+import { totalConDescuento } from "@/lib/totales";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function FacturasPage() {
             <tbody>
               {facturas.map((f) => {
                 const subtotal = f.lineas.reduce((acc, l) => acc + Number(l.cantidad) * Number(l.precioUnitario), 0);
-                const total = subtotal * (1 + Number(f.ivaPct) / 100);
+                const total = totalConDescuento(subtotal, Number(f.ivaPct), Number(f.descuentoPct));
                 return (
                   <tr key={f.id}>
                     <td className="mono">

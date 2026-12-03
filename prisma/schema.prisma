@@ -33,19 +33,19 @@ model Prospecto {
 }
 
 model Servicio {
-  id          String         @id @default(cuid())
-  slug        String         @unique
+  id          String           @id @default(cuid())
+  slug        String           @unique
   nombre      String
   categoria   String
   descripcion String
   imagenUrl   String?
-  destacado   Boolean        @default(true)
-  orden       Int            @default(0)
-  activo      Boolean        @default(true)
+  destacado   Boolean          @default(true)
+  orden       Int              @default(0)
+  activo      Boolean          @default(true)
   items       ServicioItem[]
   recetaUsos  RecetaServicio[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([destacado, orden])
 }
@@ -105,28 +105,29 @@ enum EstadoContrato {
 }
 
 model Contrato {
-  id              String             @id @default(cuid())
+  id              String            @id @default(cuid())
   clienteId       String?
-  clienteRef      Cliente?           @relation(fields: [clienteId], references: [id])
+  clienteRef      Cliente?          @relation(fields: [clienteId], references: [id])
   clienteNombre   String
   clienteEmail    String?
   clienteTelefono String?
   paqueteId       String?
-  paquete         Paquete?           @relation(fields: [paqueteId], references: [id])
-  modalidad       ModalidadContrato  @default(COMPRA)
-  montoMensual    Decimal?           @db.Decimal(10, 2)
-  periodicidad    Periodicidad       @default(MENSUAL)
+  paquete         Paquete?          @relation(fields: [paqueteId], references: [id])
+  modalidad       ModalidadContrato @default(COMPRA)
+  montoMensual    Decimal?          @db.Decimal(10, 2)
+  periodicidad    Periodicidad      @default(MENSUAL)
   proximaFactura  DateTime?
-  estado          EstadoContrato     @default(ACTIVO)
+  estado          EstadoContrato    @default(ACTIVO)
   notas           String?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   @@index([estado])
 }
 
 enum RolUsuario {
   ADMIN
+  VENDEDOR
   TECNICO
   CLIENTE
 }
@@ -155,25 +156,25 @@ model Usuario {
 // ---------------------------------------------------------------------------
 
 model Cliente {
-  id            String   @id @default(cuid())
-  ruc           String   @unique
-  razonSocial   String
+  id              String          @id @default(cuid())
+  ruc             String          @unique
+  razonSocial     String
   nombreComercial String?
-  email         String?
-  telefono      String?
-  direccion     String?
-  notas         String?
-  prospectoId   String?  @unique
-  prospecto     Prospecto? @relation(fields: [prospectoId], references: [id])
-  proyectos     Proyecto[]
-  activos       ActivoCliente[]
-  cotizaciones  Cotizacion[]
-  contratos     Contrato[]
-  facturas      Factura[]
-  usuarios      Usuario[]
-  solicitudes   Solicitud[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  email           String?
+  telefono        String?
+  direccion       String?
+  notas           String?
+  prospectoId     String?         @unique
+  prospecto       Prospecto?      @relation(fields: [prospectoId], references: [id])
+  proyectos       Proyecto[]
+  activos         ActivoCliente[]
+  cotizaciones    Cotizacion[]
+  contratos       Contrato[]
+  facturas        Factura[]
+  usuarios        Usuario[]
+  solicitudes     Solicitud[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
 
 enum EstadoProyecto {
@@ -184,20 +185,20 @@ enum EstadoProyecto {
 }
 
 model Proyecto {
-  id                 String         @id @default(cuid())
-  clienteId          String
-  cliente            Cliente        @relation(fields: [clienteId], references: [id])
-  nombre             String
-  descripcion        String?
-  estado             EstadoProyecto @default(PLANIFICADO)
-  presupuestoAprobado Decimal?      @db.Decimal(10, 2)
-  margenMetaPct      Decimal?       @db.Decimal(5, 2)
-  fechaInicio        DateTime?
-  fechaFin           DateTime?
-  tareas             Tarea[]
-  activos            ActivoCliente[]
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  id                  String          @id @default(cuid())
+  clienteId           String
+  cliente             Cliente         @relation(fields: [clienteId], references: [id])
+  nombre              String
+  descripcion         String?
+  estado              EstadoProyecto  @default(PLANIFICADO)
+  presupuestoAprobado Decimal?        @db.Decimal(10, 2)
+  margenMetaPct       Decimal?        @db.Decimal(5, 2)
+  fechaInicio         DateTime?
+  fechaFin            DateTime?
+  tareas              Tarea[]
+  activos             ActivoCliente[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 
   @@index([clienteId])
   @@index([estado])
@@ -216,21 +217,21 @@ enum EstadoTarea {
 }
 
 model Tarea {
-  id                  String        @id @default(cuid())
-  proyectoId          String
-  proyecto            Proyecto      @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
-  tipo                TipoTarea
-  titulo              String
-  descripcion         String?
-  tecnicoNombre       String?
-  tecnicoId           String?
-  tecnico             Usuario?      @relation("TecnicoUsuario", fields: [tecnicoId], references: [id])
-  estado              EstadoTarea   @default(PENDIENTE)
-  fechaProgramada     DateTime?
-  costoLiquidacionReal Decimal?     @db.Decimal(10, 2)
-  checklist           ChecklistItem[]
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                   String          @id @default(cuid())
+  proyectoId           String
+  proyecto             Proyecto        @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  tipo                 TipoTarea
+  titulo               String
+  descripcion          String?
+  tecnicoNombre        String?
+  tecnicoId            String?
+  tecnico              Usuario?        @relation("TecnicoUsuario", fields: [tecnicoId], references: [id])
+  estado               EstadoTarea     @default(PENDIENTE)
+  fechaProgramada      DateTime?
+  costoLiquidacionReal Decimal?        @db.Decimal(10, 2)
+  checklist            ChecklistItem[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   @@index([proyectoId])
   @@index([estado])
@@ -331,38 +332,55 @@ enum EstadoCotizacion {
 }
 
 model Cotizacion {
-  id                 String            @id @default(cuid())
-  numero             String
-  version            Int               @default(1)
-  cotizacionOrigenId String?
-  cotizacionOrigen   Cotizacion?       @relation("VersionesCotizacion", fields: [cotizacionOrigenId], references: [id])
-  versiones          Cotizacion[]      @relation("VersionesCotizacion")
-  clienteId          String
-  cliente            Cliente           @relation(fields: [clienteId], references: [id])
-  fecha              DateTime          @default(now())
-  validaHasta        DateTime?
-  ivaPct             Decimal           @default(15) @db.Decimal(5, 2)
-  margenAplicadoPct  Decimal?          @db.Decimal(5, 2)
-  estado             EstadoCotizacion  @default(BORRADOR)
+  id                    String              @id @default(cuid())
+  numero                String
+  version               Int                 @default(1)
+  cotizacionOrigenId    String?
+  cotizacionOrigen      Cotizacion?         @relation("VersionesCotizacion", fields: [cotizacionOrigenId], references: [id])
+  versiones             Cotizacion[]        @relation("VersionesCotizacion")
+  clienteId             String
+  cliente               Cliente             @relation(fields: [clienteId], references: [id])
+  fecha                 DateTime            @default(now())
+  validaHasta           DateTime?
+  ivaPct                Decimal             @default(15) @db.Decimal(5, 2)
+  margenAplicadoPct     Decimal?            @db.Decimal(5, 2)
+  descuentoPct          Decimal             @default(0) @db.Decimal(5, 2)
+  estado                EstadoCotizacion    @default(BORRADOR)
   // Contenido de la propuesta (ver PDF): resumen ejecutivo, plazo, cronograma Gantt y criterio de cálculo.
-  proyecto           String?
-  ubicacion          String?
-  resumenEjecutivo   String?
-  tiempoEjecucion    String?
-  validezOferta      String?
-  criterioCalculo    String?
-  notasTerminos      String?
-  cronogramaJson     Json?
-  notas              String?
-  lineas             LineaCotizacion[]
-  factura            Factura?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  proyecto              String?
+  ubicacion             String?
+  resumenEjecutivo      String?
+  tiempoEjecucion       String?
+  validezOferta         String?
+  criterioCalculo       String?
+  notasTerminos         String?
+  cronogramaJson        Json?
+  notas                 String?
+  // Seguimiento del envío al cliente y su respuesta (aceptar/rechazar) desde el portal.
+  enviadaEn             DateTime?
+  fechaRespuestaCliente DateTime?
+  motivoRechazo         String?
+  lineas                LineaCotizacion[]
+  adjuntos              AdjuntoCotizacion[]
+  factura               Factura?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   @@unique([numero, version])
   @@index([clienteId])
   @@index([estado])
   @@index([cotizacionOrigenId])
+}
+
+model AdjuntoCotizacion {
+  id           String     @id @default(cuid())
+  cotizacionId String
+  cotizacion   Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  nombre       String
+  url          String
+  createdAt    DateTime   @default(now())
+
+  @@index([cotizacionId])
 }
 
 model LineaCotizacion {
@@ -384,7 +402,7 @@ model LineaCotizacion {
 // ---------------------------------------------------------------------------
 
 model Proveedor {
-  id        String   @id @default(cuid())
+  id        String               @id @default(cuid())
   nombre    String
   ruc       String?
   contacto  String?
@@ -393,8 +411,8 @@ model Proveedor {
   notas     String?
   productos ProductoInventario[]
   ordenes   OrdenCompra[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
 }
 
 enum TipoProductoInventario {
@@ -403,25 +421,25 @@ enum TipoProductoInventario {
 }
 
 model ProductoInventario {
-  id            String                 @id @default(cuid())
-  nombre        String
-  categoria     String
-  sku           String?                @unique
-  unidad        String                 @default("unidad")
-  tipo          TipoProductoInventario @default(SIMPLE)
-  imagenUrl     String?
-  stockActual   Decimal                @default(0) @db.Decimal(10, 2)
-  stockMinimo   Decimal                @default(0) @db.Decimal(10, 2)
-  costoUnitario Decimal?               @db.Decimal(10, 2)
-  margenPct     Decimal?               @db.Decimal(5, 2)
-  proveedorId   String?
-  proveedor     Proveedor?             @relation(fields: [proveedorId], references: [id])
-  movimientos   MovimientoInventario[]
-  lineasCompra  OrdenCompraLinea[]
-  receta        Receta?               @relation("RecetaDelProducto")
-  usadoEnRecetas RecetaMaterial[]     @relation("MaterialUsadoEnReceta")
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
+  id             String                 @id @default(cuid())
+  nombre         String
+  categoria      String
+  sku            String?                @unique
+  unidad         String                 @default("unidad")
+  tipo           TipoProductoInventario @default(SIMPLE)
+  imagenUrl      String?
+  stockActual    Decimal                @default(0) @db.Decimal(10, 2)
+  stockMinimo    Decimal                @default(0) @db.Decimal(10, 2)
+  costoUnitario  Decimal?               @db.Decimal(10, 2)
+  margenPct      Decimal?               @db.Decimal(5, 2)
+  proveedorId    String?
+  proveedor      Proveedor?             @relation(fields: [proveedorId], references: [id])
+  movimientos    MovimientoInventario[]
+  lineasCompra   OrdenCompraLinea[]
+  receta         Receta?                @relation("RecetaDelProducto")
+  usadoEnRecetas RecetaMaterial[]       @relation("MaterialUsadoEnReceta")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
 
   @@index([proveedorId])
   @@index([tipo])
@@ -430,20 +448,28 @@ model ProductoInventario {
 // Fila unica (id fijo "global") con ajustes del sistema que no ameritan su propia tabla.
 // Hoy solo guarda el margen de ganancia por defecto para calcular el PVP de Inventario.
 model Configuracion {
-  id               String   @id @default("global")
-  margenDefaultPct Decimal  @default(30) @db.Decimal(5, 2)
+  id                     String   @id @default("global")
+  margenDefaultPct       Decimal  @default(30) @db.Decimal(5, 2)
   // Marca y plantilla de términos usados al generar el PDF de cotizaciones.
-  empresaNombre    String   @default("NETSEG SOLUTIONS")
-  empresaRuc       String   @default("")
-  empresaDireccion String   @default("")
-  empresaTagline   String   @default("Seguridad electrónica · Infraestructura de redes · Domótica")
-  empresaContacto  String   @default("info@netsegsolutions.ec")
-  empresaCiudad    String   @default("Guayaquil, Ecuador")
-  garantiaTexto    String   @default("Equipos electrónicos: 12 meses por defecto de fábrica según el fabricante. Instalación y mano de obra: 6 meses. No cubre daños por descargas atmosféricas, sobrevoltajes, manipulación de terceros o vandalismo.")
-  formaPagoTexto   String   @default("70% de anticipo a la aprobación de la oferta y 30% contra entrega del sistema funcionando. Precios en dólares americanos.")
-  requisitosTexto  String   @default("Espacio disponible en el tablero eléctrico para la acometida del sistema.\nAcceso al área de trabajo en horario laborable y espacio seguro para resguardo de materiales.\nCondiciones estructurales adecuadas para la instalación (muros, cerramiento, ductería según el caso).")
-  alcanceTexto     String   @default("Suministro de materiales, instalación, configuración, pruebas, capacitación y entrega de manuales. No incluye obra civil, acometidas eléctricas mayores ni permisos municipales, salvo que se indique explícitamente en esta cotización.")
-  updatedAt        DateTime @updatedAt
+  empresaNombre          String   @default("NETSEG SOLUTIONS")
+  empresaRuc             String   @default("")
+  empresaDireccion       String   @default("")
+  empresaTagline         String   @default("Seguridad electrónica · Infraestructura de redes · Domótica")
+  empresaContacto        String   @default("info@netsegsolutions.ec")
+  empresaCiudad          String   @default("Guayaquil, Ecuador")
+  garantiaTexto          String   @default("Equipos electrónicos: 12 meses por defecto de fábrica según el fabricante. Instalación y mano de obra: 6 meses. No cubre daños por descargas atmosféricas, sobrevoltajes, manipulación de terceros o vandalismo.")
+  formaPagoTexto         String   @default("70% de anticipo a la aprobación de la oferta y 30% contra entrega del sistema funcionando. Precios en dólares americanos.")
+  requisitosTexto        String   @default("Espacio disponible en el tablero eléctrico para la acometida del sistema.\nAcceso al área de trabajo en horario laborable y espacio seguro para resguardo de materiales.\nCondiciones estructurales adecuadas para la instalación (muros, cerramiento, ductería según el caso).")
+  alcanceTexto           String   @default("Suministro de materiales, instalación, configuración, pruebas, capacitación y entrega de manuales. No incluye obra civil, acometidas eléctricas mayores ni permisos municipales, salvo que se indique explícitamente en esta cotización.")
+  // Datos del emisor y certificado para facturación electrónica SRI (Ecuador).
+  // sriCertificadoPassword queda en texto plano en la BD, igual que otros secretos
+  // de este proyecto (SESSION_SECRET, etc.) — no hay un KMS en este entorno todavía.
+  sriEstablecimiento     String   @default("001")
+  sriPuntoEmision        String   @default("001")
+  sriAmbiente            String   @default("1")
+  sriCertificadoUrl      String?
+  sriCertificadoPassword String?
+  updatedAt              DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------
@@ -454,16 +480,16 @@ model Configuracion {
 // ---------------------------------------------------------------------------
 
 model Receta {
-  id                 String   @id @default(cuid())
-  productoId         String   @unique
+  id                 String             @id @default(cuid())
+  productoId         String             @unique
   producto           ProductoInventario @relation("RecetaDelProducto", fields: [productoId], references: [id], onDelete: Cascade)
-  manoObraHoras      Decimal? @db.Decimal(10, 2)
-  manoObraTarifaHora Decimal? @db.Decimal(10, 2)
+  manoObraHoras      Decimal?           @db.Decimal(10, 2)
+  manoObraTarifaHora Decimal?           @db.Decimal(10, 2)
   notas              String?
   materiales         RecetaMaterial[]
   servicios          RecetaServicio[]
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 }
 
 model RecetaMaterial {
@@ -519,16 +545,16 @@ enum EstadoOrdenCompra {
 }
 
 model OrdenCompra {
-  id          String            @id @default(cuid())
-  numero      String            @unique
+  id          String             @id @default(cuid())
+  numero      String             @unique
   proveedorId String
-  proveedor   Proveedor         @relation(fields: [proveedorId], references: [id])
-  estado      EstadoOrdenCompra @default(BORRADOR)
-  fecha       DateTime          @default(now())
+  proveedor   Proveedor          @relation(fields: [proveedorId], references: [id])
+  estado      EstadoOrdenCompra  @default(BORRADOR)
+  fecha       DateTime           @default(now())
   notas       String?
   lineas      OrdenCompraLinea[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@index([proveedorId])
   @@index([estado])
@@ -561,21 +587,22 @@ enum EstadoFactura {
 }
 
 model Factura {
-  id           String        @id @default(cuid())
-  numero       String        @unique
-  claveAcceso  String?       @unique
+  id           String         @id @default(cuid())
+  numero       String         @unique
+  claveAcceso  String?        @unique
   clienteId    String
-  cliente      Cliente       @relation(fields: [clienteId], references: [id])
-  cotizacionId String?       @unique
-  cotizacion   Cotizacion?   @relation(fields: [cotizacionId], references: [id])
-  fecha        DateTime      @default(now())
-  ivaPct       Decimal       @default(15) @db.Decimal(5, 2)
-  estado       EstadoFactura @default(BORRADOR)
+  cliente      Cliente        @relation(fields: [clienteId], references: [id])
+  cotizacionId String?        @unique
+  cotizacion   Cotizacion?    @relation(fields: [cotizacionId], references: [id])
+  fecha        DateTime       @default(now())
+  ivaPct       Decimal        @default(15) @db.Decimal(5, 2)
+  descuentoPct Decimal        @default(0) @db.Decimal(5, 2)
+  estado       EstadoFactura  @default(BORRADOR)
   xml          String?
   notas        String?
   lineas       FacturaLinea[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   @@index([clienteId])
   @@index([estado])
