@@ -6,30 +6,36 @@ import { ClienteForm } from "../cliente-form";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { formatFecha } from "@/lib/dates";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClienteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const cliente = await prisma.cliente.findUnique({
-    where: { id },
-    include: {
-      proyectos: { orderBy: { createdAt: "desc" } },
-      activos: { orderBy: { createdAt: "desc" } },
-      cotizaciones: { orderBy: [{ numero: "desc" }, { version: "desc" }], include: { lineas: true } },
-    },
-  });
+  const [session, cliente] = await Promise.all([
+    getSession(),
+    prisma.cliente.findUnique({
+      where: { id },
+      include: {
+        proyectos: { orderBy: { createdAt: "desc" } },
+        activos: { orderBy: { createdAt: "desc" } },
+        cotizaciones: { orderBy: [{ numero: "desc" }, { version: "desc" }], include: { lineas: true } },
+      },
+    }),
+  ]);
   if (!cliente) notFound();
 
   return (
     <div>
       <div className="admin-page-head">
         <h1>{cliente.razonSocial}</h1>
-        <form action={eliminarCliente.bind(null, cliente.id)}>
-          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este cliente? Esta acción no se puede deshacer.">
-            <TrashIcon /> Eliminar
-          </ConfirmSubmitButton>
-        </form>
+        {session?.rol === "ADMIN" && (
+          <form action={eliminarCliente.bind(null, cliente.id)}>
+            <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este cliente? Esta acción no se puede deshacer.">
+              <TrashIcon /> Eliminar
+            </ConfirmSubmitButton>
+          </form>
+        )}
       </div>
 
       <ClienteForm

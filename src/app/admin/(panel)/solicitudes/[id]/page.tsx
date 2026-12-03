@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { SolicitudDetailForm } from "../detail-form";
+import { formatFechaHoraCompleta } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function SolicitudDetailPage({ params }: { params: Promise<
         </div>
         <div className="field">
           <label>Recibida</label>
-          <p>{solicitud.createdAt.toLocaleString("es-EC")}</p>
+          <p>{formatFechaHoraCompleta(solicitud.createdAt)}</p>
         </div>
       </div>
 

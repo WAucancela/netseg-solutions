@@ -14,3 +14,7 @@ const TIMEZONE_NEGOCIO = "America/Guayaquil";
 export function formatFechaHora(d: Date): string {
   return d.toLocaleDateString("es-EC", { timeZone: TIMEZONE_NEGOCIO });
 }
+
+export function formatFechaHoraCompleta(d: Date): string {
+  return d.toLocaleString("es-EC", { timeZone: TIMEZONE_NEGOCIO });
+}
