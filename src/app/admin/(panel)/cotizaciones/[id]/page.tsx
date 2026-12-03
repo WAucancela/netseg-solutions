@@ -14,8 +14,15 @@ import { AdjuntosCotizacion } from "./adjuntos-cotizacion";
 
 export const dynamic = "force-dynamic";
 
-export default async function CotizacionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CotizacionDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ guardado?: string }>;
+}) {
   const { id } = await params;
+  const { guardado } = await searchParams;
   const [cotizacion, clientes, facturaExistente] = await Promise.all([
     prisma.cotizacion.findUnique({
       where: { id },
@@ -93,6 +100,12 @@ export default async function CotizacionDetailPage({ params }: { params: Promise
           )}
         </div>
       </div>
+
+      {guardado === "1" && (
+        <p className="form-note ok" role="status" style={{ marginBottom: 14 }}>
+          Guardado correctamente.
+        </p>
+      )}
 
       {versiones.length > 1 && (
         <div className="admin-card" style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

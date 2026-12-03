@@ -153,7 +153,7 @@ export async function guardarCotizacion(
       });
     });
     revalidatePath("/admin/cotizaciones");
-    redirect(`/admin/cotizaciones/${creada.id}`);
+    redirect(`/admin/cotizaciones/${creada.id}?guardado=1`);
   }
 
   const actual = await prisma.cotizacion.findUnique({ where: { id } });
@@ -170,7 +170,7 @@ export async function guardarCotizacion(
     ]);
     revalidatePath("/admin/cotizaciones");
     revalidatePath(`/admin/cotizaciones/${id}`);
-    redirect(`/admin/cotizaciones/${id}`);
+    redirect(`/admin/cotizaciones/${id}?guardado=1`);
   }
 
   // Ya se envió/aceptó/etc.: la fila actual queda congelada tal cual, y se crea una versión nueva.
@@ -192,7 +192,7 @@ export async function guardarCotizacion(
   });
 
   revalidatePath("/admin/cotizaciones");
-  redirect(`/admin/cotizaciones/${nueva.id}`);
+  redirect(`/admin/cotizaciones/${nueva.id}?guardado=1`);
 }
 
 export async function duplicarCotizacion(id: string) {
