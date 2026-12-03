@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ClipboardCheckIcon } from "@/components/admin-icons";
+import { formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function SolicitudesPage() {
                   <td>
                     <span className={`badge-estado ${s.estado}`}>{s.estado}</span>
                   </td>
-                  <td>{s.createdAt.toLocaleDateString("es-EC")}</td>
+                  <td>{formatFechaHora(s.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

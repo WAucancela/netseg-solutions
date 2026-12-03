@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { ReceiptIcon } from "@/components/admin-icons";
 import { PlantillaTerminosForm } from "./plantilla-terminos-form";
+import { formatFecha } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +127,7 @@ export default async function CotizacionesPage({
                     <td>
                       <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
                     </td>
-                    <td>{c.fecha.toLocaleDateString("es-EC")}</td>
+                    <td>{formatFecha(c.fecha)}</td>
                   </tr>
                 );
               })}

@@ -5,6 +5,7 @@ import { GenerarButton } from "./generar-button";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { getEmisorConfig } from "@/lib/sri";
+import { formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
             </tr>
             <tr>
               <th>Fecha</th>
-              <td>{factura.fecha.toLocaleDateString("es-EC")}</td>
+              <td>{formatFechaHora(factura.fecha)}</td>
             </tr>
             <tr>
               <th>Estado</th>

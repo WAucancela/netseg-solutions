@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { InvoiceIcon } from "@/components/admin-icons";
+import { formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function FacturasPage() {
                     <td>
                       <span className={`badge-estado ${f.estado}`}>{f.estado}</span>
                     </td>
-                    <td>{f.fecha.toLocaleDateString("es-EC")}</td>
+                    <td>{formatFechaHora(f.fecha)}</td>
                   </tr>
                 );
               })}

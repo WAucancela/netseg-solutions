@@ -5,6 +5,7 @@ import { guardarCliente, eliminarCliente } from "../actions";
 import { ClienteForm } from "../cliente-form";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { formatFecha } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -145,7 +146,7 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
                     <td>
                       <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
                     </td>
-                    <td style={{ fontSize: ".84rem" }}>{c.fecha.toLocaleDateString("es-EC")}</td>
+                    <td style={{ fontSize: ".84rem" }}>{formatFecha(c.fecha)}</td>
                   </tr>
                 );
               })}

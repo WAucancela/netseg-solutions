@@ -10,6 +10,7 @@ import {
   InboxIcon,
   ClipboardCheckIcon,
 } from "@/components/admin-icons";
+import { formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,7 @@ export default async function AdminDashboardPage() {
                   <td>
                     <span className={`badge-estado ${p.estado}`}>{p.estado}</span>
                   </td>
-                  <td>{p.createdAt.toLocaleDateString("es-EC")}</td>
+                  <td>{formatFechaHora(p.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

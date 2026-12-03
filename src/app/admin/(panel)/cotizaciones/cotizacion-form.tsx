@@ -57,10 +57,21 @@ function extraerDias(texto: string): number | null {
   return m ? Number(m[0]) : null;
 }
 
+function fechaISOLocal(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function hoyISO(): string {
+  return fechaISOLocal(new Date());
+}
+
 function sumarDiasISO(fechaISO: string, dias: number): string {
   const d = new Date(`${fechaISO}T00:00:00`);
   d.setDate(d.getDate() + dias);
-  return d.toISOString().slice(0, 10);
+  return fechaISOLocal(d);
 }
 
 function precioSugerido(p: ProductoBuscado): string {
@@ -76,25 +87,31 @@ function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: st
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const resultadosId = `buscador-productos-resultados-${id}`;
+  const busquedaIdRef = useRef(0);
 
   useEffect(() => {
     const q = termino.trim();
     /* eslint-disable react-hooks/set-state-in-effect -- limpia/activa el estado de búsqueda
        en cuanto cambia el término, antes de que dispare el timeout del debounce */
     if (q.length < 2) {
+      busquedaIdRef.current += 1;
       setResultados([]);
       setBuscando(false);
       return;
     }
     setBuscando(true);
     /* eslint-enable react-hooks/set-state-in-effect */
+    const idActual = ++busquedaIdRef.current;
     const timeout = setTimeout(() => {
       buscarProductos(q)
         .then((r) => {
+          if (busquedaIdRef.current !== idActual) return;
           setResultados(r);
           setAbierto(true);
         })
-        .finally(() => setBuscando(false));
+        .finally(() => {
+          if (busquedaIdRef.current === idActual) setBuscando(false);
+        });
     }, 250);
     return () => clearTimeout(timeout);
   }, [termino]);
@@ -312,11 +329,11 @@ export function CotizacionForm({
   const [validezPersonalizada, setValidezPersonalizada] = useState(
     !!inicial?.validezOferta && !VALIDEZ_OFERTA_OPCIONES.includes(inicial.validezOferta)
   );
-  const [fecha, setFecha] = useState(inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(inicial?.fecha ? inicial.fecha.slice(0, 10) : hoyISO());
   const [validaHasta, setValidaHasta] = useState(() => {
     if (inicial?.validaHasta) return inicial.validaHasta.slice(0, 10);
     const dias = extraerDias(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
-    const base = inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const base = inicial?.fecha ? inicial.fecha.slice(0, 10) : hoyISO();
     return dias !== null ? sumarDiasISO(base, dias) : "";
   });
   // Una vez que el usuario toca "Válida hasta" a mano, dejamos de recalcularla automáticamente
@@ -591,6 +608,8 @@ export function CotizacionForm({
                 <input
                   type="number"
                   step="0.01"
+                  min="0"
+                  required
                   placeholder="Precio unit."
                   aria-label={`Precio unitario (línea ${i + 1})`}
                   value={l.precioUnitario}

@@ -10,6 +10,7 @@ import {
   ClipboardCheckIcon,
 } from "@/components/admin-icons";
 import { SolicitudForm } from "./solicitud-form";
+import { formatFecha, formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +129,7 @@ export default async function PortalPage() {
                 <tr key={s.id}>
                   <td>{TIPO_SOLICITUD_LABEL[s.tipo] ?? s.tipo}</td>
                   <td style={{ fontSize: ".84rem", color: "var(--muted)", maxWidth: 360 }}>{s.descripcion}</td>
-                  <td style={{ fontSize: ".84rem" }}>{s.createdAt.toLocaleDateString("es-EC")}</td>
+                  <td style={{ fontSize: ".84rem" }}>{formatFechaHora(s.createdAt)}</td>
                   <td>
                     <span className={`badge-estado ${s.estado}`}>{s.estado}</span>
                   </td>
@@ -167,7 +168,7 @@ export default async function PortalPage() {
                     <td className="mono" style={{ color: "var(--muted)" }}>
                       {p.tareas.length === 0 ? "—" : `${completadas}/${p.tareas.length} completadas`}
                     </td>
-                    <td style={{ fontSize: ".84rem" }}>{p.fechaInicio ? p.fechaInicio.toLocaleDateString("es-EC") : "—"}</td>
+                    <td style={{ fontSize: ".84rem" }}>{p.fechaInicio ? formatFecha(p.fechaInicio) : "—"}</td>
                     <td>
                       <span className={`badge-estado ${p.estado}`}>{p.estado}</span>
                     </td>
@@ -207,7 +208,7 @@ export default async function PortalPage() {
                     {CATEGORIAS[a.categoria as keyof typeof CATEGORIAS] ?? a.categoria}
                   </td>
                   <td style={{ fontSize: ".84rem" }}>{a.ubicacion ?? "—"}</td>
-                  <td style={{ fontSize: ".84rem" }}>{a.fechaInstalacion ? a.fechaInstalacion.toLocaleDateString("es-EC") : "—"}</td>
+                  <td style={{ fontSize: ".84rem" }}>{a.fechaInstalacion ? formatFecha(a.fechaInstalacion) : "—"}</td>
                   <td>
                     <span className={`badge-estado ${a.estado}`}>{a.estado}</span>
                   </td>
@@ -244,7 +245,7 @@ export default async function PortalPage() {
                     {c.numero}
                     {c.version > 1 && <span style={{ color: "var(--muted)" }}> · v{c.version}</span>}
                   </td>
-                  <td style={{ fontSize: ".84rem" }}>{c.fecha.toLocaleDateString("es-EC")}</td>
+                  <td style={{ fontSize: ".84rem" }}>{formatFecha(c.fecha)}</td>
                   <td className="mono">{fmt(totalDe(c.lineas, c.ivaPct))}</td>
                   <td>
                     <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
@@ -286,7 +287,7 @@ export default async function PortalPage() {
               {cliente.facturas.map((f) => (
                 <tr key={f.id}>
                   <td className="mono">{f.numero}</td>
-                  <td style={{ fontSize: ".84rem" }}>{f.fecha.toLocaleDateString("es-EC")}</td>
+                  <td style={{ fontSize: ".84rem" }}>{formatFechaHora(f.fecha)}</td>
                   <td className="mono">{fmt(totalDe(f.lineas, f.ivaPct))}</td>
                   <td>
                     <span className={`badge-estado ${f.estado}`}>{f.estado}</span>

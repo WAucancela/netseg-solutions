@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import {
   GridIcon,
   UserPlusIcon,
@@ -77,6 +78,10 @@ const GRUPOS_TECNICO: { label: string | null; links: NavLink[] }[] = [
 export function AdminNav({ rol }: { rol: "ADMIN" | "TECNICO" | "CLIENTE" }) {
   const pathname = usePathname();
   const grupos = rol === "TECNICO" ? GRUPOS_TECNICO : GRUPOS_ADMIN;
+
+  useEffect(() => {
+    document.querySelector(".admin-shell")?.classList.remove("sidebar-open");
+  }, [pathname]);
 
   return (
     <>

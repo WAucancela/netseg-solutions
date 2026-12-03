@@ -71,13 +71,16 @@ function parseLineas(raw: string): LineaInput[] | null {
     const data = JSON.parse(raw);
     if (!Array.isArray(data)) return null;
     return data
-      .map((l) => ({
-        categoria: String(l.categoria ?? "").trim() || null,
-        descripcion: String(l.descripcion ?? "").trim(),
-        cantidad: Number(l.cantidad),
-        unidad: String(l.unidad ?? "u").trim() || "u",
-        precioUnitario: Number(l.precioUnitario),
-      }))
+      .map((l) => {
+        const precioRaw = typeof l.precioUnitario === "string" ? l.precioUnitario.trim() : l.precioUnitario;
+        return {
+          categoria: String(l.categoria ?? "").trim() || null,
+          descripcion: String(l.descripcion ?? "").trim(),
+          cantidad: Number(l.cantidad),
+          unidad: String(l.unidad ?? "u").trim() || "u",
+          precioUnitario: precioRaw === "" || precioRaw === null || precioRaw === undefined ? NaN : Number(precioRaw),
+        };
+      })
       .filter((l) => l.descripcion && Number.isFinite(l.cantidad) && l.cantidad > 0 && Number.isFinite(l.precioUnitario) && l.precioUnitario >= 0);
   } catch {
     return null;
@@ -233,10 +236,14 @@ export async function duplicarCotizacion(id: string) {
 
 export async function eliminarCotizacion(id: string) {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return;
+  if (session?.rol !== "ADMIN") redirect(`/admin/cotizaciones/${id}`);
 
   const factura = await prisma.factura.findUnique({ where: { cotizacionId: id }, select: { id: true } });
-  if (factura) return;
+  if (factura) {
+    // Ya se generó una factura (p. ej. en otra pestaña) después de que se cargó esta página:
+    // volvemos a la misma cotización para que el estado real (sin botón de eliminar) se refresque.
+    redirect(`/admin/cotizaciones/${id}`);
+  }
 
   await prisma.cotizacion.delete({ where: { id } });
   revalidatePath("/admin/cotizaciones");

@@ -8,6 +8,7 @@ import { guardarProducto, eliminarProducto } from "../actions";
 import { ProductoForm } from "../producto-form";
 import { AjusteForm } from "../ajuste-form";
 import { TrashIcon } from "@/components/admin-icons";
+import { formatFechaHora } from "@/lib/dates";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
@@ -123,7 +124,7 @@ export default async function ProductoDetailPage({ params }: { params: Promise<{
                   <td className="mono">{Number(m.cantidad)}</td>
                   <td>{m.motivo ?? "—"}</td>
                   <td>{m.referencia ?? "—"}</td>
-                  <td>{m.createdAt.toLocaleDateString("es-EC")}</td>
+                  <td>{formatFechaHora(m.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

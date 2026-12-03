@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { TruckIcon } from "@/components/admin-icons";
+import { formatFecha } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export default async function ComprasPage() {
                     <td>
                       <span className={`badge-estado ${o.estado}`}>{o.estado}</span>
                     </td>
-                    <td>{o.fecha.toLocaleDateString("es-EC")}</td>
+                    <td>{formatFecha(o.fecha)}</td>
                   </tr>
                 );
               })}
