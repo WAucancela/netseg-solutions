@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
 
 export const SESSION_COOKIE = "netseg_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7; // 7 dias
@@ -19,6 +20,7 @@ export type SessionPayload = {
   email: string;
   rol: Rol;
   clienteId: string | null;
+  sessionVersion: number;
 };
 
 export async function signSession(payload: SessionPayload) {
@@ -42,6 +44,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
         email: payload.email,
         rol: payload.rol,
         clienteId: typeof payload.clienteId === "string" ? payload.clienteId : null,
+        sessionVersion: typeof payload.sessionVersion === "number" ? payload.sessionVersion : 0,
       };
     }
     return null;
@@ -71,5 +74,19 @@ export async function getSession(): Promise<SessionPayload | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
+
+  // Round-trip contra la BD: si el usuario fue desactivado o cambió su contraseña
+  // después de emitido este token, sessionVersion ya no calza y la sesión se revoca
+  // sin esperar a que el JWT expire por tiempo.
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: payload.usuarioId },
+    select: { activo: true, sessionVersion: true },
+  });
+  if (!usuario || !usuario.activo || usuario.sessionVersion !== payload.sessionVersion) {
+    return null;
+  }
+
+  return payload;
 }

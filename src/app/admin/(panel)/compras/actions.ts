@@ -3,18 +3,28 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { EstadoOrdenCompra } from "@/generated/prisma/client";
+import { EstadoOrdenCompra, Prisma } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
 export type CompraFormState = { error: string };
 
 type LineaInput = { productoId: string; cantidad: number; costoUnitario: number };
 
-async function siguienteNumero(): Promise<string> {
+async function siguienteNumero(tx: Prisma.TransactionClient): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `OC-${year}-`;
-  const count = await prisma.ordenCompra.count({ where: { numero: { startsWith: prefix } } });
-  return `${prefix}${String(count + 1).padStart(4, "0")}`;
+  // Lock de transacción (liberado al terminar el commit) para que dos creaciones simultáneas
+  // no lean el mismo conteo y generen el mismo numero.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${prefix})::bigint)`;
+  const existentes = await tx.ordenCompra.findMany({
+    where: { numero: { startsWith: prefix } },
+    select: { numero: true },
+  });
+  const maxSecuencial = existentes.reduce((max, o) => {
+    const n = Number(o.numero.slice(prefix.length));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  return `${prefix}${String(maxSecuencial + 1).padStart(4, "0")}`;
 }
 
 function parseLineas(raw: string): LineaInput[] | null {
@@ -67,11 +77,20 @@ export async function guardarCompra(
       }),
     ]);
   } else {
-    const numero = await siguienteNumero();
-    const creada = await prisma.ordenCompra.create({
-      data: { ...data, numero, lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) } },
-    });
-    ordenId = creada.id;
+    try {
+      const creada = await prisma.$transaction(async (tx) => {
+        const numero = await siguienteNumero(tx);
+        return tx.ordenCompra.create({
+          data: { ...data, numero, lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) } },
+        });
+      });
+      ordenId = creada.id;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        return { error: "No se pudo generar el número de orden (colisión de secuencial), intenta de nuevo" };
+      }
+      throw e;
+    }
   }
 
   revalidatePath("/admin/compras");

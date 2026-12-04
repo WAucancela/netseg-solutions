@@ -60,7 +60,14 @@ export async function guardarUsuario(
 
   try {
     if (id) {
-      await prisma.usuario.update({ where: { id }, data });
+      // Si se desactiva al usuario o se le cambia la contraseña, sus sesiones ya
+      // emitidas quedan inválidas de inmediato (ver sessionVersion en lib/auth.ts).
+      const actual = await prisma.usuario.findUnique({ where: { id }, select: { activo: true } });
+      const seDesactiva = actual?.activo && !activo;
+      await prisma.usuario.update({
+        where: { id },
+        data: seDesactiva || data.passwordHash ? { ...data, sessionVersion: { increment: 1 } } : data,
+      });
     } else {
       await prisma.usuario.create({ data: { ...data, passwordHash: data.passwordHash! } });
     }

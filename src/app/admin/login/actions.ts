@@ -38,6 +38,7 @@ export async function iniciarSesion(_prevState: LoginState, formData: FormData):
     email: usuario.email,
     rol: usuario.rol,
     clienteId: usuario.clienteId,
+    sessionVersion: usuario.sessionVersion,
   });
 
   const destino = destinoPorRol(usuario.rol);
