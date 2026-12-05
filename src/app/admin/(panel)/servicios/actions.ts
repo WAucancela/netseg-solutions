@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { put, del } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { extensionParaImagen } from "@/lib/imagenes";
 
 const IMAGEN_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -53,16 +54,17 @@ export async function guardarServicio(
   let nuevaImagenUrl: string | null | undefined;
 
   if (imagenFile instanceof File && imagenFile.size > 0) {
-    if (!imagenFile.type.startsWith("image/")) {
-      return { error: "El archivo de imagen debe ser una imagen (JPG, PNG, WEBP...)" };
+    const ext = extensionParaImagen(imagenFile.type);
+    if (!ext) {
+      return { error: "El archivo de imagen debe ser JPG, PNG, WEBP o GIF" };
     }
     if (imagenFile.size > IMAGEN_MAX_BYTES) {
       return { error: "La imagen no puede superar los 5 MB" };
     }
-    const ext = imagenFile.name.includes(".") ? imagenFile.name.split(".").pop() : "jpg";
     const blob = await put(`servicios/${randomUUID()}.${ext}`, imagenFile, {
       access: "public",
       addRandomSuffix: false,
+      contentType: imagenFile.type,
     });
     nuevaImagenUrl = blob.url;
   } else if (quitarImagen) {
