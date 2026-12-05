@@ -107,6 +107,7 @@ export type CotizacionPdfData = {
   fecha: string;
   validaHasta: string | null;
   ivaPct: number;
+  descuentoPct: number;
   proyecto: string | null;
   ubicacion: string | null;
   resumenEjecutivo: string | null;
@@ -260,6 +261,12 @@ function TablaLineas({ data, subtotal, iva, total }: { data: CotizacionPdfData; 
           <Text style={{ fontSize: 8.5, color: MUTED }}>Subtotal</Text>
           <Text style={{ fontSize: 8.5 }}>{fmt(subtotal)}</Text>
         </View>
+        {data.descuentoPct > 0 && (
+          <View style={styles.totalesLinea}>
+            <Text style={{ fontSize: 8.5, color: MUTED }}>Descuento ({data.descuentoPct}%)</Text>
+            <Text style={{ fontSize: 8.5 }}>-{fmt(subtotal * (data.descuentoPct / 100))}</Text>
+          </View>
+        )}
         <View style={styles.totalesLinea}>
           <Text style={{ fontSize: 8.5, color: MUTED }}>IVA ({data.ivaPct}%)</Text>
           <Text style={{ fontSize: 8.5 }}>{fmt(iva)}</Text>
@@ -402,8 +409,9 @@ function Terminos({ data }: { data: CotizacionPdfData }) {
 
 export function CotizacionPdf({ data }: { data: CotizacionPdfData }) {
   const subtotal = data.lineas.reduce((acc, l) => acc + l.cantidad * l.precioUnitario, 0);
-  const iva = subtotal * (data.ivaPct / 100);
-  const total = subtotal + iva;
+  const baseConDescuento = subtotal * (1 - data.descuentoPct / 100);
+  const iva = baseConDescuento * (data.ivaPct / 100);
+  const total = baseConDescuento + iva;
 
   return (
     <Document title={`Cotización ${data.numero}${data.version > 1 ? ` v${data.version}` : ""}`}>

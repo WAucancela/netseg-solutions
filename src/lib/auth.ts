@@ -13,7 +13,7 @@ function getSecretKey() {
   return new TextEncoder().encode(secret);
 }
 
-export type Rol = "ADMIN" | "TECNICO" | "CLIENTE";
+export type Rol = "ADMIN" | "VENDEDOR" | "TECNICO" | "CLIENTE";
 
 export type SessionPayload = {
   usuarioId: string;
@@ -37,7 +37,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     if (
       typeof payload.usuarioId === "string" &&
       typeof payload.email === "string" &&
-      (payload.rol === "ADMIN" || payload.rol === "TECNICO" || payload.rol === "CLIENTE")
+      (payload.rol === "ADMIN" || payload.rol === "VENDEDOR" || payload.rol === "TECNICO" || payload.rol === "CLIENTE")
     ) {
       return {
         usuarioId: payload.usuarioId,
@@ -68,6 +68,12 @@ export async function createSessionCookie(payload: SessionPayload) {
 export async function destroySessionCookie() {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
+}
+
+// Dominio comercial (prospectos, solicitudes, clientes, cotizaciones): ADMIN y VENDEDOR
+// comparten el mismo nivel de acceso; el resto del admin sigue siendo solo ADMIN.
+export function puedeVender(session: SessionPayload | null): boolean {
+  return session?.rol === "ADMIN" || session?.rol === "VENDEDOR";
 }
 
 export async function getSession(): Promise<SessionPayload | null> {

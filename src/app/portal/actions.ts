@@ -55,3 +55,39 @@ export async function crearSolicitud(
   revalidatePath("/admin");
   return { error: "" };
 }
+
+async function cotizacionDelCliente(id: string, clienteId: string) {
+  const cotizacion = await prisma.cotizacion.findUnique({ where: { id } });
+  if (!cotizacion || cotizacion.clienteId !== clienteId || cotizacion.estado !== "ENVIADA") return null;
+  return cotizacion;
+}
+
+export async function aceptarCotizacionCliente(id: string) {
+  const session = await getSession();
+  if (!session?.clienteId) return;
+  const cotizacion = await cotizacionDelCliente(id, session.clienteId);
+  if (!cotizacion) return;
+
+  await prisma.cotizacion.update({
+    where: { id },
+    data: { estado: "ACEPTADA", fechaRespuestaCliente: new Date() },
+  });
+  revalidatePath("/portal");
+  revalidatePath(`/admin/cotizaciones/${id}`);
+  revalidatePath("/admin/cotizaciones");
+}
+
+export async function rechazarCotizacionCliente(id: string, motivo: string) {
+  const session = await getSession();
+  if (!session?.clienteId) return;
+  const cotizacion = await cotizacionDelCliente(id, session.clienteId);
+  if (!cotizacion) return;
+
+  await prisma.cotizacion.update({
+    where: { id },
+    data: { estado: "RECHAZADA", fechaRespuestaCliente: new Date(), motivoRechazo: motivo.trim() || null },
+  });
+  revalidatePath("/portal");
+  revalidatePath(`/admin/cotizaciones/${id}`);
+  revalidatePath("/admin/cotizaciones");
+}

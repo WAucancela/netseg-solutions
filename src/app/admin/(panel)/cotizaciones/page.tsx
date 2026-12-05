@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { ReceiptIcon } from "@/components/admin-icons";
 import { PlantillaTerminosForm } from "./plantilla-terminos-form";
+import { formatFecha } from "@/lib/dates";
+import { totalConDescuento } from "@/lib/totales";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +30,8 @@ export default async function CotizacionesPage({
     ];
   }
 
-  const [cotizaciones, configuracion] = await Promise.all([
+  const [session, cotizaciones, configuracion] = await Promise.all([
+    getSession(),
     prisma.cotizacion.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -45,6 +49,7 @@ export default async function CotizacionesPage({
         </Link>
       </div>
 
+      {session?.rol === "ADMIN" && (
       <PlantillaTerminosForm
         inicial={{
           empresaNombre: configuracion?.empresaNombre ?? "NETSEG SOLUTIONS",
@@ -57,8 +62,13 @@ export default async function CotizacionesPage({
           formaPagoTexto: configuracion?.formaPagoTexto ?? "",
           requisitosTexto: configuracion?.requisitosTexto ?? "",
           alcanceTexto: configuracion?.alcanceTexto ?? "",
+          sriEstablecimiento: configuracion?.sriEstablecimiento ?? "001",
+          sriPuntoEmision: configuracion?.sriPuntoEmision ?? "001",
+          sriAmbiente: configuracion?.sriAmbiente ?? "1",
+          sriCertificadoCargado: !!configuracion?.sriCertificadoUrl,
         }}
       />
+      )}
 
       <form method="get" style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         <input
@@ -112,7 +122,7 @@ export default async function CotizacionesPage({
             <tbody>
               {cotizaciones.map((c) => {
                 const subtotal = c.lineas.reduce((acc, l) => acc + Number(l.cantidad) * Number(l.precioUnitario), 0);
-                const total = subtotal * (1 + Number(c.ivaPct) / 100);
+                const total = totalConDescuento(subtotal, Number(c.ivaPct), Number(c.descuentoPct));
                 return (
                   <tr key={c.id}>
                     <td className="mono">
@@ -126,7 +136,7 @@ export default async function CotizacionesPage({
                     <td>
                       <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
                     </td>
-                    <td>{c.fecha.toLocaleDateString("es-EC")}</td>
+                    <td>{formatFecha(c.fecha)}</td>
                   </tr>
                 );
               })}

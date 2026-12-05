@@ -7,12 +7,15 @@ import { ProspectoDetailForm } from "./detail-form";
 import { ConvertirForm } from "./convertir-form";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { getSession } from "@/lib/auth";
+import { formatFechaHoraCompleta } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProspectoDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [prospecto, clienteVinculado] = await Promise.all([
+  const [session, prospecto, clienteVinculado] = await Promise.all([
+    getSession(),
     prisma.prospecto.findUnique({ where: { id } }),
     prisma.cliente.findUnique({ where: { prospectoId: id } }),
   ]);
@@ -22,15 +25,17 @@ export default async function ProspectoDetailPage({ params }: { params: Promise<
     <div>
       <div className="admin-page-head">
         <h1>{prospecto.nombre}</h1>
-        <form action={eliminarProspecto.bind(null, prospecto.id)}>
-          <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este prospecto? Esta acción no se puede deshacer.">
-            <TrashIcon /> Eliminar
-          </ConfirmSubmitButton>
-        </form>
+        {session?.rol === "ADMIN" && (
+          <form action={eliminarProspecto.bind(null, prospecto.id)}>
+            <ConfirmSubmitButton className="btn btn-ghost btn-sm" message="¿Eliminar este prospecto? Esta acción no se puede deshacer.">
+              <TrashIcon /> Eliminar
+            </ConfirmSubmitButton>
+          </form>
+        )}
       </div>
 
       <p style={{ color: "var(--muted)", fontSize: ".82rem", marginBottom: 10 }}>
-        Recibido el {prospecto.createdAt.toLocaleString("es-EC")}
+        Recibido el {formatFechaHoraCompleta(prospecto.createdAt)}
       </p>
 
       <ProspectoForm

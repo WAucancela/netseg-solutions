@@ -10,6 +10,7 @@ import {
   InboxIcon,
   ClipboardCheckIcon,
 } from "@/components/admin-icons";
+import { formatFecha, formatFechaHora } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,15 @@ export default async function AdminDashboardPage() {
   const ultimosProspectos = await prisma.prospecto.findMany({
     orderBy: { createdAt: "desc" },
     take: 5,
+  });
+
+  const enDiasDesdeHoy = new Date();
+  enDiasDesdeHoy.setDate(enDiasDesdeHoy.getDate() + 5);
+  const cotizacionesPorVencer = await prisma.cotizacion.findMany({
+    where: { estado: "ENVIADA", validaHasta: { not: null, lte: enDiasDesdeHoy } },
+    orderBy: { validaHasta: "asc" },
+    include: { cliente: true },
+    take: 10,
   });
 
   const stats = [
@@ -69,6 +79,34 @@ export default async function AdminDashboardPage() {
         ))}
       </div>
 
+      {cotizacionesPorVencer.length > 0 && (
+        <div className="admin-card" style={{ marginBottom: 16, borderLeft: "3px solid var(--accent)" }}>
+          <h2 style={{ fontFamily: "var(--font-poppins)", fontSize: "1.05rem", marginBottom: 14 }}>
+            Cotizaciones por vencer
+          </h2>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Número</th>
+                <th>Cliente</th>
+                <th>Válida hasta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cotizacionesPorVencer.map((c) => (
+                <tr key={c.id}>
+                  <td className="mono">
+                    <Link href={`/admin/cotizaciones/${c.id}`}>{c.numero}</Link>
+                  </td>
+                  <td>{c.cliente.razonSocial}</td>
+                  <td>{c.validaHasta ? formatFecha(c.validaHasta) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="admin-card">
         <h2 style={{ fontFamily: "var(--font-poppins)", fontSize: "1.05rem", marginBottom: 14 }}>
           Últimos prospectos
@@ -100,7 +138,7 @@ export default async function AdminDashboardPage() {
                   <td>
                     <span className={`badge-estado ${p.estado}`}>{p.estado}</span>
                   </td>
-                  <td>{p.createdAt.toLocaleDateString("es-EC")}</td>
+                  <td>{formatFechaHora(p.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

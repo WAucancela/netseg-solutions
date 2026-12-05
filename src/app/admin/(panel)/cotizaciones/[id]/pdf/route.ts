@@ -2,12 +2,18 @@ import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { prisma } from "@/lib/prisma";
 import { parseCronograma } from "@/lib/cronograma";
+import { getSession } from "@/lib/auth";
 import { CotizacionPdf, type CotizacionPdfData } from "../cotizacion-pdf";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+  }
 
   const [cotizacion, configuracion] = await Promise.all([
     prisma.cotizacion.findUnique({
@@ -21,6 +27,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "Cotización no encontrada" }, { status: 404 });
   }
 
+  // ADMIN/VENDEDOR/TECNICO ven cualquier cotización; un CLIENTE solo la suya.
+  if (session.rol === "CLIENTE" && cotizacion.clienteId !== session.clienteId) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  }
+
   const data: CotizacionPdfData = {
     numero: cotizacion.numero,
     version: cotizacion.version,
@@ -29,6 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       ? cotizacion.validaHasta.toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" })
       : null,
     ivaPct: Number(cotizacion.ivaPct),
+    descuentoPct: Number(cotizacion.descuentoPct),
     proyecto: cotizacion.proyecto,
     ubicacion: cotizacion.ubicacion,
     resumenEjecutivo: cotizacion.resumenEjecutivo,

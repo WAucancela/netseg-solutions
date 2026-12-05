@@ -1,10 +1,13 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { eliminarFactura, anularFactura } from "../actions";
 import { GenerarButton } from "./generar-button";
 import { TrashIcon } from "@/components/admin-icons";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { getEmisorConfig } from "@/lib/sri";
+import { formatFechaHora } from "@/lib/dates";
+import { totalConDescuento } from "@/lib/totales";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +20,11 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
   if (!factura) notFound();
 
   const subtotal = factura.lineas.reduce((acc, l) => acc + Number(l.cantidad) * Number(l.precioUnitario), 0);
-  const iva = subtotal * (Number(factura.ivaPct) / 100);
-  const total = subtotal + iva;
-  const emisorConfigurado = getEmisorConfig() !== null;
+  const descuentoPct = Number(factura.descuentoPct);
+  const baseConDescuento = subtotal * (1 - descuentoPct / 100);
+  const iva = baseConDescuento * (Number(factura.ivaPct) / 100);
+  const total = totalConDescuento(subtotal, Number(factura.ivaPct), descuentoPct);
+  const emisorConfigurado = (await getEmisorConfig()) !== null;
 
   return (
     <div>
@@ -54,7 +59,7 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
             </tr>
             <tr>
               <th>Fecha</th>
-              <td>{factura.fecha.toLocaleDateString("es-EC")}</td>
+              <td>{formatFechaHora(factura.fecha)}</td>
             </tr>
             <tr>
               <th>Estado</th>
@@ -72,6 +77,12 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
               <th>Subtotal</th>
               <td className="mono">${subtotal.toFixed(2)}</td>
             </tr>
+            {descuentoPct > 0 && (
+              <tr>
+                <th>Descuento ({descuentoPct}%)</th>
+                <td className="mono">-${(subtotal - baseConDescuento).toFixed(2)}</td>
+              </tr>
+            )}
             <tr>
               <th>IVA ({Number(factura.ivaPct)}%)</th>
               <td className="mono">${iva.toFixed(2)}</td>
@@ -111,7 +122,8 @@ export default async function FacturaDetailPage({ params }: { params: Promise<{ 
           <h2 style={{ fontSize: "1rem", marginBottom: 8 }}>Generar comprobante</h2>
           {!emisorConfigurado && (
             <p className="form-note error" role="status" style={{ marginBottom: 10 }}>
-              Falta configurar NETSEG_RUC (y los demás datos del emisor) en las variables de entorno.
+              Falta configurar el RUC y los demás datos del emisor en{" "}
+              <Link href="/admin/cotizaciones">Cotizaciones → Marca y plantilla de términos</Link>.
             </p>
           )}
           <GenerarButton facturaId={factura.id} />

@@ -15,6 +15,7 @@ type CotizacionInicial = {
   fecha: string;
   validaHasta: string | null;
   ivaPct: number;
+  descuentoPct: number;
   margenAplicadoPct: number | null;
   estado: string;
   proyecto: string | null;
@@ -29,10 +30,12 @@ type CotizacionInicial = {
   lineas: Linea[];
 };
 
-function totales(lineas: Linea[], ivaPct: number) {
+function totales(lineas: Linea[], ivaPct: number, descuentoPct: number) {
   const subtotal = lineas.reduce((acc, l) => acc + (Number(l.cantidad) || 0) * (Number(l.precioUnitario) || 0), 0);
-  const iva = subtotal * (ivaPct / 100);
-  return { subtotal, iva, total: subtotal + iva };
+  const descuento = subtotal * (descuentoPct / 100);
+  const baseConDescuento = subtotal - descuento;
+  const iva = baseConDescuento * (ivaPct / 100);
+  return { subtotal, descuento, baseConDescuento, iva, total: baseConDescuento + iva };
 }
 
 const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -57,10 +60,21 @@ function extraerDias(texto: string): number | null {
   return m ? Number(m[0]) : null;
 }
 
+function fechaISOLocal(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function hoyISO(): string {
+  return fechaISOLocal(new Date());
+}
+
 function sumarDiasISO(fechaISO: string, dias: number): string {
   const d = new Date(`${fechaISO}T00:00:00`);
   d.setDate(d.getDate() + dias);
-  return d.toISOString().slice(0, 10);
+  return fechaISOLocal(d);
 }
 
 function precioSugerido(p: ProductoBuscado): string {
@@ -76,25 +90,31 @@ function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: st
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const resultadosId = `buscador-productos-resultados-${id}`;
+  const busquedaIdRef = useRef(0);
 
   useEffect(() => {
     const q = termino.trim();
     /* eslint-disable react-hooks/set-state-in-effect -- limpia/activa el estado de búsqueda
        en cuanto cambia el término, antes de que dispare el timeout del debounce */
     if (q.length < 2) {
+      busquedaIdRef.current += 1;
       setResultados([]);
       setBuscando(false);
       return;
     }
     setBuscando(true);
     /* eslint-enable react-hooks/set-state-in-effect */
+    const idActual = ++busquedaIdRef.current;
     const timeout = setTimeout(() => {
       buscarProductos(q)
         .then((r) => {
+          if (busquedaIdRef.current !== idActual) return;
           setResultados(r);
           setAbierto(true);
         })
-        .finally(() => setBuscando(false));
+        .finally(() => {
+          if (busquedaIdRef.current === idActual) setBuscando(false);
+        });
     }, 250);
     return () => clearTimeout(timeout);
   }, [termino]);
@@ -307,16 +327,17 @@ export function CotizacionForm({
       : [{ categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]
   );
   const [ivaPct, setIvaPct] = useState(inicial?.ivaPct ?? 15);
+  const [descuentoPct, setDescuentoPct] = useState(inicial?.descuentoPct ?? 0);
   const [cronograma, setCronograma] = useState<ActividadCronograma[]>(inicial?.cronograma ?? []);
   const [validezOferta, setValidezOferta] = useState(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
   const [validezPersonalizada, setValidezPersonalizada] = useState(
     !!inicial?.validezOferta && !VALIDEZ_OFERTA_OPCIONES.includes(inicial.validezOferta)
   );
-  const [fecha, setFecha] = useState(inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(inicial?.fecha ? inicial.fecha.slice(0, 10) : hoyISO());
   const [validaHasta, setValidaHasta] = useState(() => {
     if (inicial?.validaHasta) return inicial.validaHasta.slice(0, 10);
     const dias = extraerDias(inicial?.validezOferta || VALIDEZ_OFERTA_DEFECTO);
-    const base = inicial?.fecha ? inicial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const base = inicial?.fecha ? inicial.fecha.slice(0, 10) : hoyISO();
     return dias !== null ? sumarDiasISO(base, dias) : "";
   });
   // Una vez que el usuario toca "Válida hasta" a mano, dejamos de recalcularla automáticamente
@@ -366,7 +387,7 @@ export function CotizacionForm({
     setCronograma((prev) => prev.filter((_, idx) => idx !== i));
   }
 
-  const { subtotal, iva, total } = totales(lineas, ivaPct);
+  const { subtotal, descuento, iva, total } = totales(lineas, ivaPct, descuentoPct);
 
   return (
     <form action={formAction} className="admin-card">
@@ -520,6 +541,20 @@ export function CotizacionForm({
         </div>
       </div>
 
+      <div className="field">
+        <label htmlFor="descuentoPct">Descuento (%, sobre el subtotal)</label>
+        <input
+          id="descuentoPct"
+          name="descuentoPct"
+          type="number"
+          step="0.1"
+          min="0"
+          max="100"
+          value={descuentoPct}
+          onChange={(e) => setDescuentoPct(Number(e.target.value))}
+        />
+      </div>
+
       <div className="field" style={{ marginTop: 6 }}>
         <label>Líneas de detalle</label>
         <p style={{ color: "var(--muted)", fontSize: ".8rem", marginTop: -4, marginBottom: 8 }}>
@@ -591,6 +626,8 @@ export function CotizacionForm({
                 <input
                   type="number"
                   step="0.01"
+                  min="0"
+                  required
                   placeholder="Precio unit."
                   aria-label={`Precio unitario (línea ${i + 1})`}
                   value={l.precioUnitario}
@@ -634,6 +671,12 @@ export function CotizacionForm({
           <span>Subtotal</span>
           <span className="mono">{fmt(subtotal)}</span>
         </div>
+        {descuentoPct > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".88rem", marginBottom: 4, color: "var(--muted)" }}>
+            <span>Descuento ({descuentoPct}%)</span>
+            <span className="mono">-{fmt(descuento)}</span>
+          </div>
+        )}
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".88rem", marginBottom: 4 }}>
           <span>IVA ({ivaPct}%)</span>
           <span className="mono">{fmt(iva)}</span>

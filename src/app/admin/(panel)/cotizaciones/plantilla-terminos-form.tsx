@@ -16,6 +16,10 @@ export type PlantillaInicial = {
   formaPagoTexto: string;
   requisitosTexto: string;
   alcanceTexto: string;
+  sriEstablecimiento: string;
+  sriPuntoEmision: string;
+  sriAmbiente: string;
+  sriCertificadoCargado: boolean;
 };
 
 export function PlantillaTerminosForm({ inicial }: { inicial: PlantillaInicial }) {
@@ -82,6 +86,48 @@ export function PlantillaTerminosForm({ inicial }: { inicial: PlantillaInicial }
               <input id="empresaContacto" name="empresaContacto" type="text" defaultValue={inicial.empresaContacto} />
             </div>
           </div>
+          <h3 style={{ fontSize: ".92rem", marginTop: 20, marginBottom: 6 }}>Facturación electrónica (SRI)</h3>
+          <p style={{ color: "var(--muted)", fontSize: ".8rem", marginTop: -4, marginBottom: 10 }}>
+            El RUC de arriba también se usa como RUC del emisor ante el SRI. La firma del XML y el envío real a los
+            web services del SRI todavía no están probados contra un certificado real — subí el tuyo y avisanos para
+            validarlo antes de usarlo en producción.
+          </p>
+          <div className="row2">
+            <div className="field">
+              <label htmlFor="sriEstablecimiento">Establecimiento</label>
+              <input id="sriEstablecimiento" name="sriEstablecimiento" type="text" maxLength={3} defaultValue={inicial.sriEstablecimiento} />
+            </div>
+            <div className="field">
+              <label htmlFor="sriPuntoEmision">Punto de emisión</label>
+              <input id="sriPuntoEmision" name="sriPuntoEmision" type="text" maxLength={3} defaultValue={inicial.sriPuntoEmision} />
+            </div>
+          </div>
+          <div className="row2">
+            <div className="field">
+              <label htmlFor="sriAmbiente">Ambiente</label>
+              <select id="sriAmbiente" name="sriAmbiente" defaultValue={inicial.sriAmbiente}>
+                <option value="1">Pruebas</option>
+                <option value="2">Producción</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="sriCertificadoPassword">Contraseña del certificado (.p12)</label>
+              <input
+                id="sriCertificadoPassword"
+                name="sriCertificadoPassword"
+                type="password"
+                placeholder={inicial.sriCertificadoCargado ? "•••••••• (sin cambios)" : "Contraseña del .p12"}
+                autoComplete="new-password"
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="sriCertificado">
+              Certificado de firma electrónica (.p12){inicial.sriCertificadoCargado && " — ya hay uno cargado"}
+            </label>
+            <input id="sriCertificado" name="sriCertificado" type="file" accept=".p12,.pfx" />
+          </div>
+
           <div className="field">
             <label htmlFor="garantiaTexto">Garantía</label>
             <textarea id="garantiaTexto" name="garantiaTexto" defaultValue={inicial.garantiaTexto} rows={2} />

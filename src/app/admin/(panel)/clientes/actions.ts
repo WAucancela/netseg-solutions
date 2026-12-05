@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getSession, puedeVender } from "@/lib/auth";
 
 export type ClienteFormState = { error: string };
 
@@ -26,7 +26,7 @@ const SRI_URL =
  */
 export async function consultarRuc(numero: string): Promise<DatosRuc> {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return { ok: false, error: "No tienes permiso para esta acción" };
+  if (!puedeVender(session)) return { ok: false, error: "No tienes permiso para esta acción" };
 
   const limpio = numero.trim();
   if (!/^\d{10}$|^\d{13}$/.test(limpio)) {
@@ -74,7 +74,7 @@ export async function guardarCliente(
   formData: FormData
 ): Promise<ClienteFormState> {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+  if (!puedeVender(session)) return { error: "No tienes permiso para esta acción" };
 
   const ruc = String(formData.get("ruc") ?? "").trim();
   const razonSocial = String(formData.get("razonSocial") ?? "").trim();
@@ -131,7 +131,7 @@ export async function crearClienteDesdeProspecto(
   formData: FormData
 ): Promise<ClienteFormState> {
   const session = await getSession();
-  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+  if (!puedeVender(session)) return { error: "No tienes permiso para esta acción" };
 
   const ruc = String(formData.get("ruc") ?? "").trim();
   const razonSocial = String(formData.get("razonSocial") ?? "").trim();
