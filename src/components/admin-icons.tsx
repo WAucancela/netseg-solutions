@@ -98,6 +98,16 @@ export function ListIcon({ size }: IconProps) {
   );
 }
 
+export function ImageIcon({ size }: IconProps) {
+  return (
+    <Svg size={size}>
+      <rect x="3" y="4" width="18" height="16" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="8.5" cy="9.5" r="1.7" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M4 16.5l5-4.5 3.5 3 3-2.5L20 16.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function PackageIcon({ size }: IconProps) {
   return (
     <Svg size={size}>

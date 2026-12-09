@@ -11,7 +11,7 @@ import { Footer } from "@/components/footer";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [servicios, paquetes] = await Promise.all([
+  const [servicios, paquetes, config] = await Promise.all([
     prisma.servicio.findMany({
       where: { activo: true },
       orderBy: { orden: "asc" },
@@ -22,6 +22,7 @@ export default async function HomePage() {
       orderBy: { orden: "asc" },
       include: { items: { orderBy: { orden: "asc" } } },
     }),
+    prisma.configuracion.findUnique({ where: { id: "global" }, select: { heroImagenUrl: true } }),
   ]);
 
   const paquetesParaVista = paquetes.map((p) => ({
@@ -32,7 +33,7 @@ export default async function HomePage() {
   return (
     <>
       <Nav />
-      <Hero />
+      <Hero imagenUrl={config?.heroImagenUrl} />
       <main>
         <ServicesSection servicios={servicios} />
         <PackagesSection paquetes={paquetesParaVista} />

@@ -458,6 +458,9 @@ model Configuracion {
   empresaTagline         String   @default("Seguridad electrónica · Infraestructura de redes · Domótica")
   empresaContacto        String   @default("info@netsegsolutions.ec")
   empresaCiudad          String   @default("Guayaquil, Ecuador")
+  // Foto de fondo del Hero de la página pública (Vercel Blob). Sin ella, el
+  // Hero usa la ilustración SVG de respaldo.
+  heroImagenUrl          String?
   garantiaTexto          String   @default("Equipos electrónicos: 12 meses por defecto de fábrica según el fabricante. Instalación y mano de obra: 6 meses. No cubre daños por descargas atmosféricas, sobrevoltajes, manipulación de terceros o vandalismo.")
   formaPagoTexto         String   @default("70% de anticipo a la aprobación de la oferta y 30% contra entrega del sistema funcionando. Precios en dólares americanos.")
   requisitosTexto        String   @default("Espacio disponible en el tablero eléctrico para la acometida del sistema.\nAcceso al área de trabajo en horario laborable y espacio seguro para resguardo de materiales.\nCondiciones estructurales adecuadas para la instalación (muros, cerramiento, ductería según el caso).")

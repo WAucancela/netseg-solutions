@@ -13,6 +13,7 @@ import {
   NetworkIcon,
   ListIcon,
   PackageIcon,
+  ImageIcon,
   BoxesIcon,
   TruckIcon,
   InvoiceIcon,
@@ -60,6 +61,7 @@ const GRUPOS_ADMIN: { label: string | null; links: NavLink[] }[] = [
     links: [
       { href: "/admin/servicios", label: "Servicios", icon: ListIcon },
       { href: "/admin/paquetes", label: "Paquetes", icon: PackageIcon },
+      { href: "/admin/configuracion", label: "Configuración", icon: ImageIcon },
     ],
   },
   {
