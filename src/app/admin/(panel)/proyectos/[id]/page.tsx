@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { guardarProyecto, eliminarProyecto } from "../actions";
@@ -14,7 +15,11 @@ export default async function ProyectoDetailPage({ params }: { params: Promise<{
   const [proyecto, clientes, tecnicos] = await Promise.all([
     prisma.proyecto.findUnique({
       where: { id },
-      include: { tareas: { orderBy: { createdAt: "asc" }, include: { _count: { select: { checklist: true } } } } },
+      include: {
+        tareas: { orderBy: { createdAt: "asc" }, include: { _count: { select: { checklist: true } } } },
+        solicitud: { select: { id: true, tipo: true } },
+        cotizacion: { select: { id: true, numero: true } },
+      },
     }),
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     prisma.usuario.findMany({ where: { rol: "TECNICO", activo: true }, orderBy: { nombre: "asc" } }),
@@ -32,6 +37,17 @@ export default async function ProyectoDetailPage({ params }: { params: Promise<{
         </form>
       </div>
 
+      {(proyecto.solicitud || proyecto.cotizacion) && (
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>
+          Origen:{" "}
+          {proyecto.cotizacion && (
+            <Link href={`/admin/cotizaciones/${proyecto.cotizacion.id}`}>cotización {proyecto.cotizacion.numero}</Link>
+          )}
+          {proyecto.cotizacion && proyecto.solicitud && " · "}
+          {proyecto.solicitud && <Link href={`/admin/solicitudes/${proyecto.solicitud.id}`}>solicitud del portal</Link>}
+        </p>
+      )}
+
       <ProyectoForm
         action={guardarProyecto.bind(null, proyecto.id)}
         clientes={clientes}
@@ -44,6 +60,8 @@ export default async function ProyectoDetailPage({ params }: { params: Promise<{
           margenMetaPct: proyecto.margenMetaPct === null ? null : Number(proyecto.margenMetaPct),
           fechaInicio: proyecto.fechaInicio ? proyecto.fechaInicio.toISOString() : null,
           fechaFin: proyecto.fechaFin ? proyecto.fechaFin.toISOString() : null,
+          solicitudId: proyecto.solicitudId,
+          cotizacionId: proyecto.cotizacionId,
         }}
       />
 

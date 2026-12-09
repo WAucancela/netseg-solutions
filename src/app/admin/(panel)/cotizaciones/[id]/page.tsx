@@ -26,7 +26,13 @@ export default async function CotizacionDetailPage({
   const [cotizacion, clientes, facturaExistente] = await Promise.all([
     prisma.cotizacion.findUnique({
       where: { id },
-      include: { lineas: { orderBy: { orden: "asc" } }, cliente: true, adjuntos: { orderBy: { createdAt: "desc" } } },
+      include: {
+        lineas: { orderBy: { orden: "asc" } },
+        cliente: true,
+        adjuntos: { orderBy: { createdAt: "desc" } },
+        solicitud: { select: { id: true } },
+        proyectoGenerado: { select: { id: true, nombre: true } },
+      },
     }),
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     prisma.factura.findUnique({ where: { cotizacionId: id } }),
@@ -78,16 +84,34 @@ export default async function CotizacionDetailPage({
               </form>
             )
           )}
+          {cotizacion.proyectoGenerado ? (
+            <Link href={`/admin/proyectos/${cotizacion.proyectoGenerado.id}`} className="btn btn-ghost btn-sm">
+              Ver proyecto {cotizacion.proyectoGenerado.nombre}
+            </Link>
+          ) : (
+            cotizacion.estado === "ACEPTADA" && (
+              <Link
+                href={`/admin/proyectos/nuevo?clienteId=${cotizacion.clienteId}&cotizacionId=${cotizacion.id}`}
+                className="btn btn-ghost btn-sm"
+              >
+                Crear proyecto
+              </Link>
+            )
+          )}
           <form action={duplicarCotizacion.bind(null, cotizacion.id)}>
             <button type="submit" className="btn btn-ghost btn-sm">
               Duplicar
             </button>
           </form>
-          {facturaExistente ? (
+          {facturaExistente || cotizacion.proyectoGenerado ? (
             <span
               className="btn btn-ghost btn-sm"
               style={{ opacity: 0.5, cursor: "not-allowed" }}
-              title="No se puede eliminar: ya tiene una factura generada"
+              title={
+                facturaExistente
+                  ? "No se puede eliminar: ya tiene una factura generada"
+                  : "No se puede eliminar: ya tiene un proyecto creado"
+              }
             >
               <TrashIcon /> Eliminar
             </span>
@@ -134,6 +158,12 @@ export default async function CotizacionDetailPage({
         </p>
       )}
 
+      {cotizacion.solicitud && (
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>
+          Origen: <Link href={`/admin/solicitudes/${cotizacion.solicitud.id}`}>solicitud del portal</Link>
+        </p>
+      )}
+
       {(cotizacion.enviadaEn || cotizacion.fechaRespuestaCliente) && (
         <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>
           {cotizacion.enviadaEn && <>Enviada al cliente el {formatFechaHora(cotizacion.enviadaEn)}. </>}
@@ -155,6 +185,7 @@ export default async function CotizacionDetailPage({
         esNuevaVersion={esUltimaVersion && cotizacion.estado !== "BORRADOR"}
         inicial={{
           clienteId: cotizacion.clienteId,
+          solicitudId: cotizacion.solicitudId,
           fecha: cotizacion.fecha.toISOString(),
           validaHasta: cotizacion.validaHasta ? cotizacion.validaHasta.toISOString() : null,
           ivaPct: Number(cotizacion.ivaPct),

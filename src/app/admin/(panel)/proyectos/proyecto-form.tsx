@@ -14,23 +14,43 @@ type ProyectoInicial = {
   margenMetaPct: number | null;
   fechaInicio: string | null;
   fechaFin: string | null;
+  solicitudId: string | null;
+  cotizacionId: string | null;
 };
 
 export function ProyectoForm({
   action,
   clientes,
   clientePreseleccionado,
+  nombrePreseleccionado,
+  descripcionPreseleccionada,
+  solicitudIdPreseleccionado,
+  cotizacionIdPreseleccionado,
   inicial,
 }: {
   action: (prevState: ProyectoFormState, formData: FormData) => Promise<ProyectoFormState>;
   clientes: { id: string; razonSocial: string }[];
   clientePreseleccionado?: string;
+  nombrePreseleccionado?: string;
+  descripcionPreseleccionada?: string;
+  solicitudIdPreseleccionado?: string;
+  cotizacionIdPreseleccionado?: string;
   inicial?: ProyectoInicial;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const solicitudId = inicial?.solicitudId ?? solicitudIdPreseleccionado ?? "";
+  const cotizacionId = inicial?.cotizacionId ?? cotizacionIdPreseleccionado ?? "";
 
   return (
     <form action={formAction} className="admin-card">
+      {solicitudId && <input type="hidden" name="solicitudId" value={solicitudId} />}
+      {cotizacionId && <input type="hidden" name="cotizacionId" value={cotizacionId} />}
+      {!inicial && cotizacionIdPreseleccionado && (
+        <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--accent)" }}>
+          Este proyecto se está creando a partir de una cotización aceptada. Revisa y completa los datos antes de
+          guardar.
+        </p>
+      )}
       <div className="row2">
         <div className="field">
           <label htmlFor="clienteId">Cliente</label>
@@ -47,13 +67,18 @@ export function ProyectoForm({
         </div>
         <div className="field">
           <label htmlFor="nombre">Nombre del proyecto</label>
-          <input id="nombre" name="nombre" type="text" defaultValue={inicial?.nombre} required />
+          <input id="nombre" name="nombre" type="text" defaultValue={inicial?.nombre ?? nombrePreseleccionado ?? ""} required />
         </div>
       </div>
 
       <div className="field">
         <label htmlFor="descripcion">Descripción</label>
-        <textarea id="descripcion" name="descripcion" defaultValue={inicial?.descripcion ?? ""} rows={2} />
+        <textarea
+          id="descripcion"
+          name="descripcion"
+          defaultValue={inicial?.descripcion ?? descripcionPreseleccionada ?? ""}
+          rows={2}
+        />
       </div>
 
       <div className="row2">

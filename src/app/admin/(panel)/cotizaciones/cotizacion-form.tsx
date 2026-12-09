@@ -12,6 +12,7 @@ type Linea = { categoria: string; descripcion: string; cantidad: string; unidad:
 
 type CotizacionInicial = {
   clienteId: string;
+  solicitudId: string | null;
   fecha: string;
   validaHasta: string | null;
   ivaPct: number;
@@ -311,16 +312,19 @@ export function CotizacionForm({
   action,
   clientes,
   clientePreseleccionado,
+  solicitudIdPreseleccionado,
   esNuevaVersion,
   inicial,
 }: {
   action: (prevState: CotizacionFormState, formData: FormData) => Promise<CotizacionFormState>;
   clientes: { id: string; razonSocial: string }[];
   clientePreseleccionado?: string;
+  solicitudIdPreseleccionado?: string;
   esNuevaVersion?: boolean;
   inicial?: CotizacionInicial;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const solicitudId = inicial?.solicitudId ?? solicitudIdPreseleccionado ?? "";
   const [lineas, setLineas] = useState<Linea[]>(
     inicial?.lineas && inicial.lineas.length > 0
       ? inicial.lineas
@@ -397,6 +401,7 @@ export function CotizacionForm({
         value={JSON.stringify(lineas.map((l) => ({ ...l, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) })))}
       />
       <input type="hidden" name="cronogramaJson" value={JSON.stringify(cronograma)} />
+      {solicitudId && <input type="hidden" name="solicitudId" value={solicitudId} />}
 
       {esNuevaVersion && (
         <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--accent)" }}>

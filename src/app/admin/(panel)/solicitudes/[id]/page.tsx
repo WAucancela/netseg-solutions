@@ -27,11 +27,17 @@ export default async function SolicitudDetailPage({ params }: { params: Promise<
           {TIPO_LABEL[solicitud.tipo] ?? solicitud.tipo} · {solicitud.cliente.razonSocial}
         </h1>
         {solicitud.tipo === "COTIZACION" ? (
-          <Link href={`/admin/cotizaciones/nuevo?clienteId=${solicitud.clienteId}`} className="btn btn-primary btn-sm">
+          <Link
+            href={`/admin/cotizaciones/nuevo?clienteId=${solicitud.clienteId}&solicitudId=${solicitud.id}`}
+            className="btn btn-primary btn-sm"
+          >
             Crear cotización
           </Link>
         ) : (
-          <Link href={`/admin/proyectos/nuevo?clienteId=${solicitud.clienteId}`} className="btn btn-primary btn-sm">
+          <Link
+            href={`/admin/proyectos/nuevo?clienteId=${solicitud.clienteId}&solicitudId=${solicitud.id}`}
+            className="btn btn-primary btn-sm"
+          >
             Crear proyecto
           </Link>
         )}

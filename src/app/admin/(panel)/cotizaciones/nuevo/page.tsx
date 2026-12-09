@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function NuevaCotizacionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ clienteId?: string }>;
+  searchParams: Promise<{ clienteId?: string; solicitudId?: string }>;
 }) {
-  const { clienteId } = await searchParams;
+  const { clienteId, solicitudId } = await searchParams;
   const clientes = await prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } });
 
   return (
@@ -17,7 +17,12 @@ export default async function NuevaCotizacionPage({
       <div className="admin-page-head">
         <h1>Nueva cotización</h1>
       </div>
-      <CotizacionForm action={guardarCotizacion.bind(null, null)} clientes={clientes} clientePreseleccionado={clienteId} />
+      <CotizacionForm
+        action={guardarCotizacion.bind(null, null)}
+        clientes={clientes}
+        clientePreseleccionado={clienteId}
+        solicitudIdPreseleccionado={solicitudId}
+      />
     </div>
   );
 }

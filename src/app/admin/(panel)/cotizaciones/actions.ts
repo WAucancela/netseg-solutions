@@ -96,6 +96,7 @@ export async function guardarCotizacion(
   if (!puedeVender(session)) return { error: "No tienes permiso para esta acción" };
 
   const clienteId = String(formData.get("clienteId") ?? "").trim();
+  const solicitudId = String(formData.get("solicitudId") ?? "").trim() || null;
   const fechaRaw = String(formData.get("fecha") ?? "").trim();
   const validaHastaRaw = String(formData.get("validaHasta") ?? "").trim();
   const ivaPct = Number(formData.get("ivaPct") ?? 15);
@@ -128,6 +129,7 @@ export async function guardarCotizacion(
 
   const data = {
     clienteId,
+    solicitudId,
     fecha: fechaRaw === "" ? new Date() : new Date(fechaRaw),
     validaHasta: validaHastaRaw === "" ? null : new Date(validaHastaRaw),
     ivaPct,
@@ -245,10 +247,13 @@ export async function eliminarCotizacion(id: string) {
   const session = await getSession();
   if (!puedeVender(session)) redirect(`/admin/cotizaciones/${id}`);
 
-  const factura = await prisma.factura.findUnique({ where: { cotizacionId: id }, select: { id: true } });
-  if (factura) {
-    // Ya se generó una factura (p. ej. en otra pestaña) después de que se cargó esta página:
-    // volvemos a la misma cotización para que el estado real (sin botón de eliminar) se refresque.
+  const [factura, proyecto] = await Promise.all([
+    prisma.factura.findUnique({ where: { cotizacionId: id }, select: { id: true } }),
+    prisma.proyecto.findUnique({ where: { cotizacionId: id }, select: { id: true } }),
+  ]);
+  if (factura || proyecto) {
+    // Ya se generó una factura o un proyecto (p. ej. en otra pestaña) después de que se cargó esta
+    // página: volvemos a la misma cotización para que el estado real (sin botón de eliminar) se refresque.
     redirect(`/admin/cotizaciones/${id}`);
   }
 

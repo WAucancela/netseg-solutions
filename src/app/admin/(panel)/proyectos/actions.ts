@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { EstadoProyecto, TipoTarea, EstadoTarea, EstadoChecklist } from "@/generated/prisma/client";
+import { EstadoProyecto, TipoTarea, EstadoTarea, EstadoChecklist, Prisma } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
 export type ProyectoFormState = { error: string };
@@ -17,6 +17,8 @@ export async function guardarProyecto(
   if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
 
   const clienteId = String(formData.get("clienteId") ?? "").trim();
+  const solicitudId = String(formData.get("solicitudId") ?? "").trim() || null;
+  const cotizacionId = String(formData.get("cotizacionId") ?? "").trim() || null;
   const nombre = String(formData.get("nombre") ?? "").trim();
   const descripcion = String(formData.get("descripcion") ?? "").trim();
   const estado = String(formData.get("estado") ?? "PLANIFICADO") as EstadoProyecto;
@@ -31,6 +33,8 @@ export async function guardarProyecto(
 
   const data = {
     clienteId,
+    solicitudId,
+    cotizacionId,
     nombre,
     descripcion: descripcion || null,
     estado,
@@ -41,14 +45,22 @@ export async function guardarProyecto(
   };
 
   let proyectoId = id;
-  if (id) {
-    await prisma.proyecto.update({ where: { id }, data });
-  } else {
-    const creado = await prisma.proyecto.create({ data });
-    proyectoId = creado.id;
+  try {
+    if (id) {
+      await prisma.proyecto.update({ where: { id }, data });
+    } else {
+      const creado = await prisma.proyecto.create({ data });
+      proyectoId = creado.id;
+    }
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { error: "Esa cotización ya tiene un proyecto creado." };
+    }
+    throw e;
   }
 
   revalidatePath("/admin/proyectos");
+  if (cotizacionId) revalidatePath(`/admin/cotizaciones/${cotizacionId}`);
   redirect(`/admin/proyectos/${proyectoId}`);
 }
 

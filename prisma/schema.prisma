@@ -196,6 +196,12 @@ model Proyecto {
   margenMetaPct       Decimal?        @db.Decimal(5, 2)
   fechaInicio         DateTime?
   fechaFin            DateTime?
+  // Trazabilidad de origen: de que Solicitud del portal y/o que Cotizacion ganada
+  // vino este proyecto. Ambas opcionales porque tambien se crean proyectos sueltos.
+  solicitudId         String?
+  solicitud           Solicitud?      @relation(fields: [solicitudId], references: [id], onDelete: SetNull)
+  cotizacionId        String?         @unique
+  cotizacion          Cotizacion?     @relation("CotizacionProyecto", fields: [cotizacionId], references: [id], onDelete: SetNull)
   tareas              Tarea[]
   activos             ActivoCliente[]
   createdAt           DateTime        @default(now())
@@ -203,6 +209,7 @@ model Proyecto {
 
   @@index([clienteId])
   @@index([estado])
+  @@index([solicitudId])
 }
 
 enum TipoTarea {
@@ -317,6 +324,9 @@ model Solicitud {
   descripcion   String
   estado        EstadoSolicitud @default(NUEVA)
   notasInternas String?
+  // Cotizaciones y/o proyectos que un Administrador creo a partir de esta solicitud.
+  cotizaciones  Cotizacion[]
+  proyectos     Proyecto[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
@@ -341,6 +351,9 @@ model Cotizacion {
   versiones             Cotizacion[]        @relation("VersionesCotizacion")
   clienteId             String
   cliente               Cliente             @relation(fields: [clienteId], references: [id])
+  // Solicitud del portal que origino esta cotizacion, si vino de ahi (no toda cotizacion nace de una).
+  solicitudId           String?
+  solicitud             Solicitud?          @relation(fields: [solicitudId], references: [id], onDelete: SetNull)
   fecha                 DateTime            @default(now())
   validaHasta           DateTime?
   ivaPct                Decimal             @default(15) @db.Decimal(5, 2)
@@ -364,6 +377,8 @@ model Cotizacion {
   lineas                LineaCotizacion[]
   adjuntos              AdjuntoCotizacion[]
   factura               Factura?
+  // Proyecto real creado a partir de esta cotizacion una vez ACEPTADA (ver Proyecto.cotizacionId).
+  proyectoGenerado      Proyecto?           @relation("CotizacionProyecto")
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
@@ -371,6 +386,7 @@ model Cotizacion {
   @@index([clienteId])
   @@index([estado])
   @@index([cotizacionOrigenId])
+  @@index([solicitudId])
 }
 
 model AdjuntoCotizacion {
