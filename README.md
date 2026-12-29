@@ -134,8 +134,10 @@ docker run -d --name netseg-pg \
 
 ### 2. Variables de entorno
 
-Copia `.env.example` a `.env`. Las variables `NETSEG_*` (RUC, SBU) son opcionales — sin ellas, Facturación
-y Nómina siguen funcionando pero con las limitaciones descritas abajo.
+Copia `.env.example` a `.env`. La variable `NETSEG_RUC` es opcional — sin ella, Facturación sigue funcionando
+pero con las limitaciones descritas abajo. El SBU de Nómina ya no se configura por variable de entorno (ver
+sección de Nómina): se guarda en la base de datos y se edita desde el panel, en **Nómina → Configuración de
+nómina**.
 
 ### 3. Instalar, sincronizar esquema y sembrar datos
 
@@ -185,7 +187,11 @@ Security Data, etc.) a nombre del RUC del negocio — algo que solo tú puedes t
 Calcula automáticamente: aporte personal IESS (9.45%), aporte patronal IESS (11.15%), décimo tercero y
 décimo cuarto mensualizados. El **impuesto a la renta** se deja como un campo editable en cero — su tabla
 cambia cada año y debe confirmarlo un contador, no se calcula aquí. El Salario Básico Unificado (usado para
-el décimo cuarto) es configurable vía `NETSEG_SBU` en `.env` (cambia cada enero).
+el décimo cuarto) se configura en **Nómina → Configuración de nómina** dentro del panel (tabla
+`Configuracion`, campo `nominaSbu`) — cambia cada enero por acuerdo ministerial, y `generarRolPagos` se niega
+a calcular un rol mientras no esté configurado, en vez de asumir un valor por defecto que podría quedar
+desactualizado en silencio (así funcionaba antes, vía la variable de entorno `NETSEG_SBU`, que nunca llegó a
+configurarse en producción).
 
 Esto es una herramienta de apoyo para armar el rol de pagos más rápido, no reemplaza la responsabilidad de
 un contador ni garantiza cumplimiento tributario/laboral.

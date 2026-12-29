@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { WalletIcon } from "@/components/admin-icons";
+import { SbuForm } from "./sbu-form";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function NominaPage() {
-  const empleados = await prisma.empleado.findMany({
-    orderBy: { nombres: "asc" },
-    include: { _count: { select: { rolesPago: true } } },
-  });
+  const [session, empleados, configuracion] = await Promise.all([
+    getSession(),
+    prisma.empleado.findMany({
+      orderBy: { nombres: "asc" },
+      include: { _count: { select: { rolesPago: true } } },
+    }),
+    prisma.configuracion.findUnique({ where: { id: "global" } }),
+  ]);
 
   return (
     <div>
@@ -26,6 +32,10 @@ export default async function NominaPage() {
           editable porque su tabla cambia cada año y debe confirmarla un profesional.
         </p>
       </div>
+
+      {session?.rol === "ADMIN" && (
+        <SbuForm sbuActual={configuracion?.nominaSbu ? Number(configuracion.nominaSbu) : null} />
+      )}
 
       <div className="admin-card">
         {empleados.length === 0 ? (

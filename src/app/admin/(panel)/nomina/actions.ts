@@ -94,12 +94,19 @@ export async function generarRolPagos(
   const empleado = await prisma.empleado.findUnique({ where: { id: empleadoId } });
   if (!empleado) return { error: "Empleado no encontrado" };
 
+  const configuracion = await prisma.configuracion.findUnique({ where: { id: "global" } });
+  const sbu = configuracion?.nominaSbu ? Number(configuracion.nominaSbu) : null;
+  if (!sbu || sbu <= 0) {
+    return { error: "Configura el Salario Básico Unificado (SBU) vigente en Nómina → Configuración antes de generar roles de pago." };
+  }
+
   const calculo = calcularRolPagos({
     salarioMensual: Number(empleado.salarioMensual),
     horasExtras,
     otrosIngresos,
     otrosDescuentos,
     impuestoRenta,
+    sbu,
   });
 
   try {
@@ -140,4 +147,26 @@ export async function eliminarRolPagos(rolId: string, empleadoId: string) {
 
   await prisma.rolPagos.delete({ where: { id: rolId } });
   revalidatePath(`/admin/nomina/${empleadoId}`);
+}
+
+export type SbuFormState = { error: string };
+
+export async function guardarSbu(_prevState: SbuFormState, formData: FormData): Promise<SbuFormState> {
+  const session = await getSession();
+  if (session?.rol !== "ADMIN") return { error: "No tienes permiso para esta acción" };
+
+  const raw = String(formData.get("sbu") ?? "").trim();
+  const sbu = Number(raw);
+  if (!raw || !Number.isFinite(sbu) || sbu <= 0) {
+    return { error: "Ingresa un SBU válido (número mayor a 0)" };
+  }
+
+  await prisma.configuracion.upsert({
+    where: { id: "global" },
+    create: { id: "global", nominaSbu: sbu },
+    update: { nominaSbu: sbu },
+  });
+
+  revalidatePath("/admin/nomina");
+  return { error: "" };
 }

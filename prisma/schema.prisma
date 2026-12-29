@@ -489,6 +489,11 @@ model Configuracion {
   sriAmbiente            String   @default("1")
   sriCertificadoUrl      String?
   sriCertificadoPassword String?
+  // Salario Básico Unificado vigente (Ecuador), usado para el décimo cuarto en Nómina.
+  // Cambia cada enero por acuerdo ministerial — null hasta que un ADMIN lo confirme en
+  // Nómina → Configuración; generarRolPagos se niega a calcular sin él (antes dependía de
+  // una variable de entorno NETSEG_SBU que nunca se configuró en producción).
+  nominaSbu              Decimal? @db.Decimal(10, 2)
   updatedAt              DateTime @updatedAt
 }
 
