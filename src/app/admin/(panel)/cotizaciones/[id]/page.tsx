@@ -58,7 +58,7 @@ export default async function CotizacionDetailPage({
           {cotizacion.numero}
           {cotizacion.version > 1 && <span style={{ color: "var(--muted)", fontWeight: 400 }}> · v{cotizacion.version}</span>}
         </h1>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <a href={`/admin/cotizaciones/${cotizacion.id}/pdf`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
             Descargar PDF
           </a>
@@ -104,16 +104,13 @@ export default async function CotizacionDetailPage({
             </button>
           </form>
           {facturaExistente || cotizacion.proyectoGenerado ? (
-            <span
-              className="btn btn-ghost btn-sm"
-              style={{ opacity: 0.5, cursor: "not-allowed" }}
-              title={
-                facturaExistente
-                  ? "No se puede eliminar: ya tiene una factura generada"
-                  : "No se puede eliminar: ya tiene un proyecto creado"
-              }
-            >
-              <TrashIcon /> Eliminar
+            <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
+              <button type="button" className="btn btn-ghost btn-sm" disabled aria-describedby="eliminar-cotizacion-motivo">
+                <TrashIcon /> Eliminar
+              </button>
+              <span id="eliminar-cotizacion-motivo" className="form-note" style={{ margin: 0 }}>
+                {facturaExistente ? "No se puede eliminar: ya tiene una factura generada" : "No se puede eliminar: ya tiene un proyecto creado"}
+              </span>
             </span>
           ) : (
             <form action={eliminarCotizacion.bind(null, cotizacion.id)}>

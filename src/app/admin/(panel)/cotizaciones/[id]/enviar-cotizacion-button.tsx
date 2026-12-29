@@ -17,8 +17,13 @@ export function EnviarCotizacionButton({
 }) {
   if (!clienteEmail) {
     return (
-      <span className="btn btn-ghost btn-sm" style={{ opacity: 0.5, cursor: "not-allowed" }} title="El cliente no tiene un correo registrado">
-        Enviar cotización
+      <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
+        <button type="button" className="btn btn-ghost btn-sm" disabled aria-describedby="enviar-cotizacion-motivo">
+          Enviar cotización
+        </button>
+        <span id="enviar-cotizacion-motivo" className="form-note" style={{ margin: 0 }}>
+          El cliente no tiene un correo registrado
+        </span>
       </span>
     );
   }
