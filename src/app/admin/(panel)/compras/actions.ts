@@ -69,6 +69,12 @@ export async function guardarCompra(
 
   let ordenId = id;
   if (id) {
+    // Una vez recibida, el stock ya se incrementó según estas líneas: editarlas después
+    // dejaría el inventario desincronizado de lo que diga la orden, sin ningún reajuste.
+    const actual = await prisma.ordenCompra.findUnique({ where: { id }, select: { estado: true } });
+    if (actual?.estado === "RECIBIDA") {
+      return { error: "Esta orden ya fue recibida: el stock ya se actualizó y no se puede editar." };
+    }
     await prisma.$transaction([
       prisma.ordenCompraLinea.deleteMany({ where: { ordenCompraId: id } }),
       prisma.ordenCompra.update({
@@ -113,13 +119,22 @@ export async function marcarRecibida(id: string) {
   const orden = await prisma.ordenCompra.findUnique({ where: { id }, include: { lineas: true } });
   if (!orden || orden.estado === "RECIBIDA") return;
 
-  await prisma.$transaction([
-    ...orden.lineas.flatMap((l) => [
-      prisma.productoInventario.update({
+  await prisma.$transaction(async (tx) => {
+    // Transición atómica: si dos solicitudes llegan a la vez (doble clic, reintento de red),
+    // solo una actualiza una fila (count === 1) y solo esa aplica el stock — la otra ve
+    // count === 0 y no vuelve a incrementar nada.
+    const { count } = await tx.ordenCompra.updateMany({
+      where: { id, estado: { not: "RECIBIDA" } },
+      data: { estado: "RECIBIDA" },
+    });
+    if (count === 0) return;
+
+    for (const l of orden.lineas) {
+      await tx.productoInventario.update({
         where: { id: l.productoId },
         data: { stockActual: { increment: l.cantidad } },
-      }),
-      prisma.movimientoInventario.create({
+      });
+      await tx.movimientoInventario.create({
         data: {
           productoId: l.productoId,
           tipo: "ENTRADA",
@@ -127,10 +142,9 @@ export async function marcarRecibida(id: string) {
           motivo: "Recepción de orden de compra",
           referencia: orden.numero,
         },
-      }),
-    ]),
-    prisma.ordenCompra.update({ where: { id }, data: { estado: "RECIBIDA" } }),
-  ]);
+      });
+    }
+  });
 
   revalidatePath(`/admin/compras/${id}`);
   revalidatePath("/admin/inventario");
