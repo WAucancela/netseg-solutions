@@ -183,17 +183,35 @@ export async function guardarCotizacion(
   });
   const nuevaVersion = (maxVersion._max.version ?? actual.version) + 1;
 
-  const nueva = await prisma.cotizacion.create({
-    data: {
-      ...data,
-      numero: actual.numero,
-      version: nuevaVersion,
-      cotizacionOrigenId: origenId,
-      lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) },
-    },
+  // Si la versión anterior ya tiene factura o proyecto generado, es un compromiso real: se deja
+  // tal cual para no desdecir ese registro. Si no, queda obsoleta en cuanto existe una versión
+  // más nueva — se marca VENCIDA para que el cliente ya no pueda aceptarla en el portal ni el
+  // admin facturarla por error desde una pestaña vieja (ver botones en /admin/cotizaciones/[id]
+  // y /portal, ambos ocultos fuera de ENVIADA/ACEPTADA).
+  const [facturaActual, proyectoActual] = await Promise.all([
+    prisma.factura.findUnique({ where: { cotizacionId: actual.id }, select: { id: true } }),
+    prisma.proyecto.findUnique({ where: { cotizacionId: actual.id }, select: { id: true } }),
+  ]);
+  const debeVencerAnterior =
+    !facturaActual && !proyectoActual && (actual.estado === "ENVIADA" || actual.estado === "ACEPTADA");
+
+  const nueva = await prisma.$transaction(async (tx) => {
+    if (debeVencerAnterior) {
+      await tx.cotizacion.update({ where: { id: actual.id }, data: { estado: "VENCIDA" } });
+    }
+    return tx.cotizacion.create({
+      data: {
+        ...data,
+        numero: actual.numero,
+        version: nuevaVersion,
+        cotizacionOrigenId: origenId,
+        lineas: { create: lineas.map((l, orden) => ({ ...l, orden })) },
+      },
+    });
   });
 
   revalidatePath("/admin/cotizaciones");
+  revalidatePath(`/admin/cotizaciones/${actual.id}`);
   redirect(`/admin/cotizaciones/${nueva.id}?guardado=1`);
 }
 

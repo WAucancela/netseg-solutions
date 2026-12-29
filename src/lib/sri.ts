@@ -121,34 +121,51 @@ export function generarXmlFactura(params: {
   cliente: { razonSocial: string; ruc: string; direccion?: string | null };
   lineas: FacturaLineaXml[];
   ivaPct: number;
+  descuentoPct?: number;
+  formaPago?: string;
 }): string {
-  const { claveAcceso, numero, fecha, emisor, cliente, lineas, ivaPct } = params;
+  const { claveAcceso, numero, fecha, emisor, cliente, lineas, ivaPct, descuentoPct = 0, formaPago = "20" } = params;
   const [establecimiento, puntoEmision, secuencial] = numero.split("-");
 
-  const subtotal = lineas.reduce((acc, l) => acc + l.cantidad * l.precioUnitario, 0);
+  // El descuento se guarda como un % global sobre la factura (no por línea), así que se
+  // prorratea en cada detalle para que el XML cuadre: baseImponible/IVA del SRI se calculan
+  // ya con el descuento aplicado, línea por línea.
+  const lineasConDescuento = lineas.map((l) => {
+    const monto = l.cantidad * l.precioUnitario;
+    const descuento = monto * (descuentoPct / 100);
+    const base = monto - descuento;
+    return { ...l, monto, descuento, base };
+  });
+
+  const subtotal = lineasConDescuento.reduce((acc, l) => acc + l.base, 0);
+  const totalDescuento = lineasConDescuento.reduce((acc, l) => acc + l.descuento, 0);
   const valorIva = subtotal * (ivaPct / 100);
   const importeTotal = subtotal + valorIva;
 
-  const detalles = lineas
+  const detalles = lineasConDescuento
     .map(
       (l) => `    <detalle>
       <descripcion>${escapeXml(l.descripcion)}</descripcion>
       <cantidad>${l.cantidad.toFixed(2)}</cantidad>
       <precioUnitario>${l.precioUnitario.toFixed(2)}</precioUnitario>
-      <descuento>0.00</descuento>
-      <precioTotalSinImpuesto>${(l.cantidad * l.precioUnitario).toFixed(2)}</precioTotalSinImpuesto>
+      <descuento>${l.descuento.toFixed(2)}</descuento>
+      <precioTotalSinImpuesto>${l.base.toFixed(2)}</precioTotalSinImpuesto>
       <impuestos>
         <impuesto>
           <codigo>2</codigo>
           <codigoPorcentaje>${ivaPct === 0 ? "0" : "4"}</codigoPorcentaje>
           <tarifa>${ivaPct.toFixed(2)}</tarifa>
-          <baseImponible>${(l.cantidad * l.precioUnitario).toFixed(2)}</baseImponible>
-          <valor>${(l.cantidad * l.precioUnitario * (ivaPct / 100)).toFixed(2)}</valor>
+          <baseImponible>${l.base.toFixed(2)}</baseImponible>
+          <valor>${(l.base * (ivaPct / 100)).toFixed(2)}</valor>
         </impuesto>
       </impuestos>
     </detalle>`
     )
     .join("\n");
+
+  const direccionComprador = cliente.direccion?.trim()
+    ? `\n    <direccionComprador>${escapeXml(cliente.direccion.trim())}</direccionComprador>`
+    : "";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <factura id="comprobante" version="1.1.0">
@@ -171,10 +188,9 @@ export function generarXmlFactura(params: {
     <obligadoContabilidad>NO</obligadoContabilidad>
     <tipoIdentificacionComprador>${cliente.ruc.length === 13 ? "04" : "05"}</tipoIdentificacionComprador>
     <razonSocialComprador>${escapeXml(cliente.razonSocial)}</razonSocialComprador>
-    <identificacionComprador>${cliente.ruc}</identificacionComprador>
-    <direccionComprador>${escapeXml(cliente.direccion ?? "")}</direccionComprador>
+    <identificacionComprador>${cliente.ruc}</identificacionComprador>${direccionComprador}
     <totalSinImpuestos>${subtotal.toFixed(2)}</totalSinImpuestos>
-    <totalDescuento>0.00</totalDescuento>
+    <totalDescuento>${totalDescuento.toFixed(2)}</totalDescuento>
     <totalConImpuestos>
       <totalImpuesto>
         <codigo>2</codigo>
@@ -186,6 +202,12 @@ export function generarXmlFactura(params: {
     <propina>0.00</propina>
     <importeTotal>${importeTotal.toFixed(2)}</importeTotal>
     <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>${formaPago}</formaPago>
+        <total>${importeTotal.toFixed(2)}</total>
+      </pago>
+    </pagos>
   </infoFactura>
   <detalles>
 ${detalles}

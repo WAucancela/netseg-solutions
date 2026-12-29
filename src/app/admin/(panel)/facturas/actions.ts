@@ -168,6 +168,7 @@ export async function generarXmlYClave(id: string) {
       precioUnitario: Number(l.precioUnitario),
     })),
     ivaPct: Number(factura.ivaPct),
+    descuentoPct: Number(factura.descuentoPct),
   });
 
   await prisma.factura.update({
