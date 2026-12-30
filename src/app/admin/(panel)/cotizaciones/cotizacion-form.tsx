@@ -7,7 +7,7 @@ import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronogr
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 import { lineaInputStyle } from "@/lib/form-styles";
 import { calcularPvp } from "@/lib/precios";
-import { mostrarFotoEnCotizacion } from "@/lib/taxonomia";
+import { mostrarFotoEnCotizacion, CATEGORIA_OPCIONES } from "@/lib/taxonomia";
 
 const initialState: CotizacionFormState = { error: "" };
 
@@ -258,6 +258,7 @@ const TIPO_ACTIVIDAD_LABEL: Record<string, string> = { sitio: "Sitio", taller: "
 
 function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCatalogoBuscada) => void }) {
   const [termino, setTermino] = useState("");
+  const [categoria, setCategoria] = useState("");
   const [resultados, setResultados] = useState<ActividadCatalogoBuscada[]>([]);
   const [totalResultados, setTotalResultados] = useState(0);
   const [buscando, setBuscando] = useState(false);
@@ -271,7 +272,7 @@ function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCa
     setBuscando(true);
     const idActual = ++busquedaIdRef.current;
     const timeout = setTimeout(() => {
-      buscarActividades(termino.trim())
+      buscarActividades(termino.trim(), categoria || undefined)
         .then(({ resultados: r, total }) => {
           if (busquedaIdRef.current !== idActual) return;
           setResultados(r);
@@ -282,7 +283,7 @@ function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCa
         });
     }, 250);
     return () => clearTimeout(timeout);
-  }, [termino]);
+  }, [termino, categoria]);
 
   useEffect(() => {
     function onClickFuera(e: MouseEvent) {
@@ -296,19 +297,34 @@ function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCa
 
   return (
     <div ref={contenedorRef} style={{ position: "relative" }}>
-      <input
-        type="text"
-        placeholder="Buscar actividad del catálogo (o deja vacío para ver todas)..."
-        aria-label="Buscar actividad del catálogo para agregar al cronograma"
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={abierto}
-        aria-controls="buscador-actividades-resultados"
-        value={termino}
-        onChange={(e) => setTermino(e.target.value)}
-        onFocus={() => setAbierto(true)}
-        style={{ fontSize: ".82rem" }}
-      />
+      <div style={{ display: "flex", gap: 8 }}>
+        <input
+          type="text"
+          placeholder="Buscar actividad del catálogo (o deja vacío para ver todas)..."
+          aria-label="Buscar actividad del catálogo para agregar al cronograma"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={abierto}
+          aria-controls="buscador-actividades-resultados"
+          value={termino}
+          onChange={(e) => setTermino(e.target.value)}
+          onFocus={() => setAbierto(true)}
+          style={{ fontSize: ".82rem", flex: 1 }}
+        />
+        <select
+          aria-label="Filtrar actividades por solución"
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value)}
+          style={{ fontSize: ".82rem", flex: "0 0 200px" }}
+        >
+          <option value="">Todas las soluciones</option>
+          {CATEGORIA_OPCIONES.map((c) => (
+            <option key={c.codigo} value={c.codigo}>
+              {c.etiqueta}
+            </option>
+          ))}
+        </select>
+      </div>
       {abierto && (
         <div
           id="buscador-actividades-resultados"

@@ -75,7 +75,7 @@ function normalizar(s: string): string {
   return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
-export async function buscarActividades(query: string): Promise<BusquedaActividades> {
+export async function buscarActividades(query: string, categoria?: string): Promise<BusquedaActividades> {
   const session = await getSession();
   if (!puedeVender(session)) return { resultados: [], total: 0 };
 
@@ -85,8 +85,12 @@ export async function buscarActividades(query: string): Promise<BusquedaActivida
     select: { id: true, categoria: true, seccion: true, nombre: true, duracionDiasDefecto: true, tipo: true },
   });
 
+  // Una actividad sin categoría es general y aplica a cualquier solución, así que se mantiene
+  // visible incluso filtrando por una solución específica.
+  const porCategoria = categoria ? todas.filter((a) => a.categoria === categoria || a.categoria === null) : todas;
+
   const q = normalizar(query.trim());
-  const filtradas = q.length >= 2 ? todas.filter((a) => normalizar(a.nombre).includes(q) || normalizar(a.seccion).includes(q)) : todas;
+  const filtradas = q.length >= 2 ? porCategoria.filter((a) => normalizar(a.nombre).includes(q) || normalizar(a.seccion).includes(q)) : porCategoria;
 
   return { total: filtradas.length, resultados: filtradas.slice(0, BUSQUEDA_LIMITE) };
 }
