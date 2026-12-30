@@ -109,6 +109,7 @@ export function ContratoForm({
       </div>
 
       {state.error && <p className="form-note error" role="status">{state.error}</p>}
+      {state.ok && <p className="form-note ok" role="status">Guardado.</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar contrato"}

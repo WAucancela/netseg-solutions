@@ -26,7 +26,7 @@ function parseItems(raw: string) {
     .filter(Boolean);
 }
 
-export type ServicioFormState = { error: string };
+export type ServicioFormState = { error: string; ok?: boolean };
 
 export async function guardarServicio(
   id: string | null,
@@ -94,26 +94,29 @@ export async function guardarServicio(
         },
       }),
     ]);
-  } else {
-    const slug = slugify(nombre);
-    await prisma.servicio.create({
-      data: {
-        slug,
-        nombre,
-        categoria,
-        descripcion,
-        destacado,
-        activo,
-        orden,
-        imagenUrl: nuevaImagenUrl ?? null,
-        items: { create: items.map((texto, orden) => ({ texto, orden })) },
-      },
-    });
+    if (imagenAnterior && imagenAnterior !== nuevaImagenUrl) {
+      await del(imagenAnterior).catch(() => {});
+    }
+    revalidatePath("/admin/servicios");
+    revalidatePath(`/admin/servicios/${id}`);
+    revalidatePath("/");
+    return { error: "", ok: true };
   }
 
-  if (imagenAnterior && imagenAnterior !== nuevaImagenUrl) {
-    await del(imagenAnterior).catch(() => {});
-  }
+  const slug = slugify(nombre);
+  await prisma.servicio.create({
+    data: {
+      slug,
+      nombre,
+      categoria,
+      descripcion,
+      destacado,
+      activo,
+      orden,
+      imagenUrl: nuevaImagenUrl ?? null,
+      items: { create: items.map((texto, orden) => ({ texto, orden })) },
+    },
+  });
 
   revalidatePath("/admin/servicios");
   revalidatePath("/");

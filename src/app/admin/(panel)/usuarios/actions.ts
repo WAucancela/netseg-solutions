@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { RolUsuario } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
-export type UsuarioFormState = { error: string };
+export type UsuarioFormState = { error: string; ok?: boolean };
 
 export async function guardarUsuario(
   id: string | null,
@@ -68,9 +68,11 @@ export async function guardarUsuario(
         where: { id },
         data: seDesactiva || data.passwordHash ? { ...data, sessionVersion: { increment: 1 } } : data,
       });
-    } else {
-      await prisma.usuario.create({ data: { ...data, passwordHash: data.passwordHash! } });
+      revalidatePath("/admin/usuarios");
+      revalidatePath(`/admin/usuarios/${id}`);
+      return { error: "", ok: true };
     }
+    await prisma.usuario.create({ data: { ...data, passwordHash: data.passwordHash! } });
   } catch (e: unknown) {
     if (e instanceof Error && e.message.includes("Unique constraint")) {
       return { error: "Ya existe un usuario con ese correo" };

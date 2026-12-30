@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { EstadoActivo } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
-export type ActivoFormState = { error: string };
+export type ActivoFormState = { error: string; ok?: boolean };
 
 export async function guardarActivo(
   id: string | null,
@@ -54,16 +54,16 @@ export async function guardarActivo(
     notas: notas || null,
   };
 
-  let activoId = id;
   if (id) {
     await prisma.activoCliente.update({ where: { id }, data });
-  } else {
-    const creado = await prisma.activoCliente.create({ data });
-    activoId = creado.id;
+    revalidatePath("/admin/activos");
+    revalidatePath(`/admin/activos/${id}`);
+    return { error: "", ok: true };
   }
 
+  const creado = await prisma.activoCliente.create({ data });
   revalidatePath("/admin/activos");
-  redirect(`/admin/activos/${activoId}`);
+  redirect(`/admin/activos/${creado.id}`);
 }
 
 export async function eliminarActivo(id: string) {

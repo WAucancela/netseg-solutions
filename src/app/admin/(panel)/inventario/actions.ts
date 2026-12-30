@@ -352,7 +352,7 @@ export async function importarProductos(
   };
 }
 
-export type MargenFormState = { error: string };
+export type MargenFormState = { error: string; ok?: boolean };
 
 export async function guardarMargenDefault(
   _prevState: MargenFormState,
@@ -374,5 +374,5 @@ export async function guardarMargenDefault(
   });
 
   revalidatePath("/admin/inventario");
-  return { error: "" };
+  return { error: "", ok: true };
 }

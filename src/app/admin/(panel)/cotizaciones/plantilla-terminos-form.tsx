@@ -146,6 +146,7 @@ export function PlantillaTerminosForm({ inicial }: { inicial: PlantillaInicial }
           </div>
 
           {state.error && <p className="form-note error" role="status">{state.error}</p>}
+          {state.ok && <p className="form-note ok" role="status">Guardado.</p>}
 
           <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
             {isPending ? "Guardando..." : "Guardar plantilla"}

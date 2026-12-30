@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { UsersIcon, PencilIcon } from "@/components/admin-icons";
+import { UsersIcon } from "@/components/admin-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +97,6 @@ export default async function UsuariosPage({
                 <th>Rol</th>
                 <th>Cliente</th>
                 <th>Estado</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -113,11 +112,6 @@ export default async function UsuariosPage({
                     <span className={`badge-estado ${u.activo ? "ACTIVO" : "CANCELADO"}`}>
                       {u.activo ? "Activo" : "Inactivo"}
                     </span>
-                  </td>
-                  <td>
-                    <Link href={`/admin/usuarios/${u.id}`} className="btn btn-ghost btn-sm">
-                      <PencilIcon /> Editar
-                    </Link>
                   </td>
                 </tr>
               ))}

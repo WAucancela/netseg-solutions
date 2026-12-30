@@ -7,7 +7,7 @@ import { EstadoEmpleado, EstadoRolPagos } from "@/generated/prisma/client";
 import { calcularRolPagos } from "@/lib/nomina";
 import { getSession } from "@/lib/auth";
 
-export type EmpleadoFormState = { error: string };
+export type EmpleadoFormState = { error: string; ok?: boolean };
 
 export async function guardarEmpleado(
   id: string | null,
@@ -47,15 +47,15 @@ export async function guardarEmpleado(
   };
 
   try {
-    let empleadoId = id;
     if (id) {
       await prisma.empleado.update({ where: { id }, data });
-    } else {
-      const creado = await prisma.empleado.create({ data });
-      empleadoId = creado.id;
+      revalidatePath("/admin/nomina");
+      revalidatePath(`/admin/nomina/${id}`);
+      return { error: "", ok: true };
     }
+    const creado = await prisma.empleado.create({ data });
     revalidatePath("/admin/nomina");
-    redirect(`/admin/nomina/${empleadoId}`);
+    redirect(`/admin/nomina/${creado.id}`);
   } catch (e: unknown) {
     if (e instanceof Error && e.message.includes("Unique constraint")) {
       return { error: "Ya existe un empleado con esa cédula" };
@@ -149,7 +149,7 @@ export async function eliminarRolPagos(rolId: string, empleadoId: string) {
   revalidatePath(`/admin/nomina/${empleadoId}`);
 }
 
-export type SbuFormState = { error: string };
+export type SbuFormState = { error: string; ok?: boolean };
 
 export async function guardarSbu(_prevState: SbuFormState, formData: FormData): Promise<SbuFormState> {
   const session = await getSession();
@@ -168,5 +168,5 @@ export async function guardarSbu(_prevState: SbuFormState, formData: FormData): 
   });
 
   revalidatePath("/admin/nomina");
-  return { error: "" };
+  return { error: "", ok: true };
 }

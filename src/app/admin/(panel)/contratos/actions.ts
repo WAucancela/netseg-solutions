@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { ModalidadContrato, Periodicidad, EstadoContrato } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
-export type ContratoFormState = { error: string };
+export type ContratoFormState = { error: string; ok?: boolean };
 
 export async function guardarContrato(
   id: string | null,
@@ -51,10 +51,13 @@ export async function guardarContrato(
 
   if (id) {
     await prisma.contrato.update({ where: { id }, data });
-  } else {
-    await prisma.contrato.create({ data });
+    revalidatePath("/admin/contratos");
+    revalidatePath(`/admin/contratos/${id}`);
+    revalidatePath("/admin");
+    return { error: "", ok: true };
   }
 
+  await prisma.contrato.create({ data });
   revalidatePath("/admin/contratos");
   revalidatePath("/admin");
   redirect("/admin/contratos");

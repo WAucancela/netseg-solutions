@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession, puedeVender } from "@/lib/auth";
 
-export type ClienteFormState = { error: string };
+export type ClienteFormState = { error: string; ok?: boolean };
 
 export type DatosRuc =
   | { ok: true; razonSocial: string; nombreComercial: string | null; direccion: string | null }
@@ -99,15 +99,15 @@ export async function guardarCliente(
   };
 
   try {
-    let clienteId = id;
     if (id) {
       await prisma.cliente.update({ where: { id }, data });
-    } else {
-      const creado = await prisma.cliente.create({ data });
-      clienteId = creado.id;
+      revalidatePath("/admin/clientes");
+      revalidatePath(`/admin/clientes/${id}`);
+      return { error: "", ok: true };
     }
+    const creado = await prisma.cliente.create({ data });
     revalidatePath("/admin/clientes");
-    redirect(`/admin/clientes/${clienteId}`);
+    redirect(`/admin/clientes/${creado.id}`);
   } catch (e: unknown) {
     if (e instanceof Error && e.message.includes("Unique constraint")) {
       return { error: "Ya existe un cliente con ese RUC" };

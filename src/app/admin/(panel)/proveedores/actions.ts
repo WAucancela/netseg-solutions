@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 
-export type ProveedorFormState = { error: string };
+export type ProveedorFormState = { error: string; ok?: boolean };
 
 export async function guardarProveedor(
   id: string | null,
@@ -33,16 +33,16 @@ export async function guardarProveedor(
     notas: notas || null,
   };
 
-  let proveedorId = id;
   if (id) {
     await prisma.proveedor.update({ where: { id }, data });
-  } else {
-    const creado = await prisma.proveedor.create({ data });
-    proveedorId = creado.id;
+    revalidatePath("/admin/proveedores");
+    revalidatePath(`/admin/proveedores/${id}`);
+    return { error: "", ok: true };
   }
 
+  const creado = await prisma.proveedor.create({ data });
   revalidatePath("/admin/proveedores");
-  redirect(`/admin/proveedores/${proveedorId}`);
+  redirect(`/admin/proveedores/${creado.id}`);
 }
 
 export async function eliminarProveedor(id: string) {

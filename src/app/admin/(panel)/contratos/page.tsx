@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { FileSignatureIcon, PencilIcon } from "@/components/admin-icons";
+import { FileSignatureIcon } from "@/components/admin-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +110,6 @@ export default async function ContratosPage({
                   <th>Modalidad</th>
                   <th>Monto</th>
                   <th>Estado</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -124,11 +123,6 @@ export default async function ContratosPage({
                     <td>{c.montoMensual ? `$${Number(c.montoMensual).toLocaleString("en-US")}` : "—"}</td>
                     <td>
                       <span className={`badge-estado ${c.estado}`}>{c.estado}</span>
-                    </td>
-                    <td>
-                      <Link href={`/admin/contratos/${c.id}`} className="btn btn-ghost btn-sm">
-                        <PencilIcon /> Editar
-                      </Link>
                     </td>
                   </tr>
                 ))}

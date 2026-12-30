@@ -49,6 +49,11 @@ export function SbuForm({ sbuActual }: { sbuActual: number | null }) {
               {state.error}
             </p>
           )}
+          {state.ok && (
+            <p className="form-note ok" role="status">
+              Guardado.
+            </p>
+          )}
           <button className="btn btn-primary btn-sm" type="submit" disabled={isPending}>
             {isPending ? "Guardando..." : "Guardar SBU"}
           </button>

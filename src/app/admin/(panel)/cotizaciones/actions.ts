@@ -295,7 +295,7 @@ export async function marcarCotizacionEnviada(id: string) {
   revalidatePath("/admin/cotizaciones");
 }
 
-export type PlantillaFormState = { error: string };
+export type PlantillaFormState = { error: string; ok?: boolean };
 
 export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, formData: FormData): Promise<PlantillaFormState> {
   const session = await getSession();
@@ -360,5 +360,5 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
   });
 
   revalidatePath("/admin/cotizaciones");
-  return { error: "" };
+  return { error: "", ok: true };
 }

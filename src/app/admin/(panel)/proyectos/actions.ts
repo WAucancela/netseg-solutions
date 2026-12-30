@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { EstadoProyecto, TipoTarea, EstadoTarea, EstadoChecklist, Prisma } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
-export type ProyectoFormState = { error: string };
+export type ProyectoFormState = { error: string; ok?: boolean };
 
 export async function guardarProyecto(
   id: string | null,
@@ -44,24 +44,24 @@ export async function guardarProyecto(
     fechaFin: fechaFinRaw === "" ? null : new Date(fechaFinRaw),
   };
 
-  let proyectoId = id;
   try {
     if (id) {
       await prisma.proyecto.update({ where: { id }, data });
-    } else {
-      const creado = await prisma.proyecto.create({ data });
-      proyectoId = creado.id;
+      revalidatePath("/admin/proyectos");
+      revalidatePath(`/admin/proyectos/${id}`);
+      if (cotizacionId) revalidatePath(`/admin/cotizaciones/${cotizacionId}`);
+      return { error: "", ok: true };
     }
+    const creado = await prisma.proyecto.create({ data });
+    revalidatePath("/admin/proyectos");
+    if (cotizacionId) revalidatePath(`/admin/cotizaciones/${cotizacionId}`);
+    redirect(`/admin/proyectos/${creado.id}`);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return { error: "Esa cotización ya tiene un proyecto creado." };
     }
     throw e;
   }
-
-  revalidatePath("/admin/proyectos");
-  if (cotizacionId) revalidatePath(`/admin/cotizaciones/${cotizacionId}`);
-  redirect(`/admin/proyectos/${proyectoId}`);
 }
 
 export async function eliminarProyecto(id: string) {

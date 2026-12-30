@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { CATEGORIAS } from "@/lib/taxonomia";
-import { ListIcon, PencilIcon } from "@/components/admin-icons";
+import { ListIcon } from "@/components/admin-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +82,6 @@ export default async function ServiciosPage({
                 <th>Categoría</th>
                 <th>Sección</th>
                 <th>Activo</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -97,11 +96,6 @@ export default async function ServiciosPage({
                     <span className={`badge-estado ${s.activo ? "ACTIVO" : "CANCELADO"}`}>
                       {s.activo ? "Activo" : "Inactivo"}
                     </span>
-                  </td>
-                  <td>
-                    <Link href={`/admin/servicios/${s.id}`} className="btn btn-ghost btn-sm">
-                      <PencilIcon /> Editar
-                    </Link>
                   </td>
                 </tr>
               ))}

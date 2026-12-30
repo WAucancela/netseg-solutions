@@ -21,7 +21,7 @@ function parseItems(raw: string) {
     .filter(Boolean);
 }
 
-export type PaqueteFormState = { error: string };
+export type PaqueteFormState = { error: string; ok?: boolean };
 
 export async function guardarPaquete(
   id: string | null,
@@ -67,22 +67,26 @@ export async function guardarPaquete(
         },
       }),
     ]);
-  } else {
-    await prisma.paquete.create({
-      data: {
-        slug: slugify(nombre),
-        nombre,
-        descripcionAlcance,
-        precioDesde,
-        notaPrecio: notaPrecio || null,
-        destacado,
-        premium,
-        activo,
-        orden,
-        items: { create: items.map((texto, orden) => ({ texto, orden })) },
-      },
-    });
+    revalidatePath("/admin/paquetes");
+    revalidatePath(`/admin/paquetes/${id}`);
+    revalidatePath("/");
+    return { error: "", ok: true };
   }
+
+  await prisma.paquete.create({
+    data: {
+      slug: slugify(nombre),
+      nombre,
+      descripcionAlcance,
+      precioDesde,
+      notaPrecio: notaPrecio || null,
+      destacado,
+      premium,
+      activo,
+      orden,
+      items: { create: items.map((texto, orden) => ({ texto, orden })) },
+    },
+  });
 
   revalidatePath("/admin/paquetes");
   revalidatePath("/");

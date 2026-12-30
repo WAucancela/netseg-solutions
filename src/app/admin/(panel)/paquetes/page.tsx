@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { PackageIcon, PencilIcon } from "@/components/admin-icons";
+import { PackageIcon } from "@/components/admin-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,6 @@ export default async function PaquetesPage({
                 <th>Nombre</th>
                 <th>Precio desde</th>
                 <th>Activo</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -93,11 +92,6 @@ export default async function PaquetesPage({
                     <span className={`badge-estado ${p.activo ? "ACTIVO" : "CANCELADO"}`}>
                       {p.activo ? "Activo" : "Inactivo"}
                     </span>
-                  </td>
-                  <td>
-                    <Link href={`/admin/paquetes/${p.id}`} className="btn btn-ghost btn-sm">
-                      <PencilIcon /> Editar
-                    </Link>
                   </td>
                 </tr>
               ))}
