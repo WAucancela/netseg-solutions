@@ -41,7 +41,10 @@ export function ProductoForm({
 
   // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
   // <form> igual que tras un submit nativo exitoso — eso vaciaría estos campos controlados
-  // (no tienen defaultValue) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  // (no tienen defaultValue) aunque el dato guardado sea correcto. Reasignar el estado no
+  // basta: si el valor nuevo es igual al anterior, React no reescribe el DOM y el reset del
+  // navegador gana la carrera. Por eso también se fuerza un remount real con `key`.
+  const [formKey, setFormKey] = useState(0);
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
@@ -50,6 +53,7 @@ export function ProductoForm({
       setMargenPct(inicial?.margenPct?.toString() ?? "");
       setQuitarImagen(false);
       setPreview(inicial?.imagenUrl ?? null);
+      setFormKey((k) => k + 1);
     }
   }
 
@@ -64,7 +68,7 @@ export function ProductoForm({
   }
 
   return (
-    <form action={formAction} className="admin-card">
+    <form key={formKey} action={formAction} className="admin-card">
       <div className="field">
         <label>Foto del producto</label>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>

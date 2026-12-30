@@ -27,15 +27,22 @@ export function UsuarioForm({
 
   // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
   // <form> igual que tras un submit nativo exitoso — eso descuadra el <select> controlado
-  // (vuelve a la primera opción) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  // (vuelve a la primera opción) aunque el dato guardado sea correcto. Reasignar el estado
+  // aquí no basta: si React vuelve a renderizar con el mismo valor que ya tenía, no
+  // reescribe el DOM y el reset del navegador queda "ganando" la carrera. Por eso además
+  // se fuerza un remount real del formulario con `key`, que sí garantiza el valor correcto.
+  const [formKey, setFormKey] = useState(0);
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
-    if (state.ok) setRol(inicial?.rol ?? "TECNICO");
+    if (state.ok) {
+      setRol(inicial?.rol ?? "TECNICO");
+      setFormKey((k) => k + 1);
+    }
   }
 
   return (
-    <form action={formAction} className="admin-card">
+    <form key={formKey} action={formAction} className="admin-card">
       <div className="row2">
         <div className="field">
           <label htmlFor="nombre">Nombre</label>

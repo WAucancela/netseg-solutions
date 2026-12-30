@@ -33,7 +33,10 @@ export function ClienteForm({
 
   // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
   // <form> igual que tras un submit nativo exitoso — eso vacía estos campos controlados
-  // (no tienen defaultValue) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  // (no tienen defaultValue) aunque el dato guardado sea correcto. Reasignar el estado no
+  // basta: si el nuevo valor es igual al anterior, React no reescribe el DOM y el reset del
+  // navegador gana la carrera. Por eso también se fuerza un remount real con `key`.
+  const [formKey, setFormKey] = useState(0);
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
@@ -42,6 +45,7 @@ export function ClienteForm({
       setRazonSocial(inicial?.razonSocial ?? "");
       setNombreComercial(inicial?.nombreComercial ?? "");
       setDireccion(inicial?.direccion ?? "");
+      setFormKey((k) => k + 1);
     }
   }
 
@@ -55,7 +59,7 @@ export function ClienteForm({
   }
 
   return (
-    <form action={formAction} className="admin-card">
+    <form key={formKey} action={formAction} className="admin-card">
       <div className="row2">
         <div className="field">
           <label htmlFor="ruc">RUC o cédula</label>

@@ -30,13 +30,17 @@ export function ServicioForm({
 
   // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
   // <form> igual que tras un submit nativo exitoso — eso descuadra el checkbox controlado
-  // "quitarImagen". Se resincroniza con la imagen ya persistida.
+  // "quitarImagen". Reasignar el estado no basta: si el valor nuevo es igual al anterior,
+  // React no reescribe el DOM y el reset del navegador gana la carrera. Por eso también se
+  // fuerza un remount real con `key`.
+  const [formKey, setFormKey] = useState(0);
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
     if (state.ok) {
       setQuitarImagen(false);
       setPreview(inicial?.imagenUrl ?? null);
+      setFormKey((k) => k + 1);
     }
   }
 
@@ -49,7 +53,7 @@ export function ServicioForm({
   }
 
   return (
-    <form action={formAction} className="admin-card">
+    <form key={formKey} action={formAction} className="admin-card">
       <div className="field">
         <label>Foto del servicio</label>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>

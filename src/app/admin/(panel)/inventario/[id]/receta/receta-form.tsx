@@ -177,7 +177,10 @@ export function RecetaForm({
   // Esta acción nunca redirige (ni siquiera antes de esta sesión), así que el navegador
   // resetea el <form> tras cada guardado exitoso — eso vaciaba los inputs ocultos
   // materialesJson/serviciosJson (derivados de este estado, controlado) aunque el dato
-  // guardado fuera correcto. Se resincroniza con lo recién guardado.
+  // guardado fuera correcto. Reasignar el estado no basta: si el valor nuevo es igual al
+  // anterior, React no reescribe el DOM y el reset del navegador gana la carrera. Por eso
+  // también se fuerza un remount real del formulario con `key`.
+  const [formKey, setFormKey] = useState(0);
   const [prevState, setPrevState] = useState(state);
   if (state !== prevState) {
     setPrevState(state);
@@ -186,6 +189,7 @@ export function RecetaForm({
       setServicios(inicial?.servicios ?? []);
       setManoObraHoras(inicial?.manoObraHoras ?? 0);
       setManoObraTarifa(inicial?.manoObraTarifaHora ?? 0);
+      setFormKey((k) => k + 1);
     }
   }
 
@@ -220,7 +224,7 @@ export function RecetaForm({
   const materialesJson = JSON.stringify(materiales.map((m) => ({ productoId: m.productoId, cantidad: m.cantidad })));
 
   return (
-    <form action={formAction} className="admin-card">
+    <form key={formKey} action={formAction} className="admin-card">
       <input type="hidden" name="materialesJson" value={materialesJson} />
       <input type="hidden" name="serviciosJson" value={JSON.stringify(servicios)} />
 
