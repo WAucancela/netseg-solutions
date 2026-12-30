@@ -70,24 +70,28 @@ export default async function CotizacionesPage({
       />
       )}
 
-      <form method="get" style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-        <input
-          type="text"
-          name="q"
-          defaultValue={q ?? ""}
-          placeholder="Buscar por número o cliente..."
-          style={{ flex: 1, minWidth: 200 }}
-        />
-        <select name="estado" defaultValue={estado ?? ""}>
-          <option value="">Todos los estados</option>
-          {ESTADOS.map((e) => (
-            <option key={e} value={e}>
-              {e}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="btn btn-ghost btn-sm">
-          Filtrar
+      <form
+        method="GET"
+        className="admin-card"
+        style={{ marginBottom: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}
+      >
+        <div className="field" style={{ flex: "1 1 240px", marginBottom: 0 }}>
+          <label htmlFor="q">Buscar</label>
+          <input id="q" name="q" type="text" defaultValue={q ?? ""} placeholder="Número o cliente..." />
+        </div>
+        <div className="field" style={{ flex: "0 1 200px", marginBottom: 0 }}>
+          <label htmlFor="estado">Estado</label>
+          <select id="estado" name="estado" defaultValue={estado ?? ""}>
+            <option value="">Todos los estados</option>
+            {ESTADOS.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" className="btn btn-primary btn-sm">
+          Buscar
         </button>
         {(qTrim || estado) && (
           <Link href="/admin/cotizaciones" className="btn btn-ghost btn-sm">
