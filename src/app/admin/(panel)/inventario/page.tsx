@@ -10,6 +10,9 @@ import { MargenDefaultForm } from "./margen-default-form";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
+// La carga masiva puede descargar y subir muchas imágenes externas (ver importarProductos en
+// actions.ts); el default de la función se queda corto para archivos grandes.
+export const maxDuration = 60;
 
 const POR_PAGINA = 50;
 const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
