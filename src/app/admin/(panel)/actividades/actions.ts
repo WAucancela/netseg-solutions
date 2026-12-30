@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
 import { getSession, puedeVender } from "@/lib/auth";
 
 export type ActividadFormState = { error: string; ok?: boolean };
@@ -69,32 +68,25 @@ export type BusquedaActividades = { resultados: ActividadCatalogoBuscada[]; tota
 
 const BUSQUEDA_LIMITE = 20;
 
+// Postgres ILIKE no ignora tildes, y el catálogo es chico (decenas de filas), así que se trae
+// todo lo activo una vez y se filtra en memoria comparando sin acentos (ej. "camaras" encuentra
+// "cámaras").
+function normalizar(s: string): string {
+  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 export async function buscarActividades(query: string): Promise<BusquedaActividades> {
   const session = await getSession();
   if (!puedeVender(session)) return { resultados: [], total: 0 };
 
-  const q = query.trim();
-  const where: Prisma.ActividadCatalogoWhereInput = {
-    activo: true,
-    ...(q.length >= 2
-      ? {
-          OR: [
-            { nombre: { contains: q, mode: "insensitive" } },
-            { seccion: { contains: q, mode: "insensitive" } },
-          ],
-        }
-      : {}),
-  };
+  const todas = await prisma.actividadCatalogo.findMany({
+    where: { activo: true },
+    orderBy: [{ orden: "asc" }, { nombre: "asc" }],
+    select: { id: true, categoria: true, seccion: true, nombre: true, duracionDiasDefecto: true, tipo: true },
+  });
 
-  const [actividades, total] = await Promise.all([
-    prisma.actividadCatalogo.findMany({
-      where,
-      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
-      take: BUSQUEDA_LIMITE,
-      select: { id: true, categoria: true, seccion: true, nombre: true, duracionDiasDefecto: true, tipo: true },
-    }),
-    prisma.actividadCatalogo.count({ where }),
-  ]);
+  const q = normalizar(query.trim());
+  const filtradas = q.length >= 2 ? todas.filter((a) => normalizar(a.nombre).includes(q) || normalizar(a.seccion).includes(q)) : todas;
 
-  return { total, resultados: actividades };
+  return { total: filtradas.length, resultados: filtradas.slice(0, BUSQUEDA_LIMITE) };
 }
