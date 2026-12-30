@@ -10,8 +10,15 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProyectoDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProyectoDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { id } = await params;
+  const { error } = await searchParams;
   const [proyecto, clientes, tecnicos] = await Promise.all([
     prisma.proyecto.findUnique({
       where: { id },
@@ -36,6 +43,12 @@ export default async function ProyectoDetailPage({ params }: { params: Promise<{
           </ConfirmSubmitButton>
         </form>
       </div>
+
+      {error && (
+        <p className="form-note error" role="status" style={{ marginBottom: 14 }}>
+          {error}
+        </p>
+      )}
 
       {(proyecto.solicitud || proyecto.cotizacion) && (
         <p className="form-note" role="status" style={{ marginBottom: 14, color: "var(--muted)" }}>

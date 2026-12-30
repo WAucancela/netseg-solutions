@@ -11,7 +11,7 @@ import { parseCsv } from "@/lib/csv";
 import { getSession } from "@/lib/auth";
 import { extensionParaImagen } from "@/lib/imagenes";
 
-export type ProductoFormState = { error: string };
+export type ProductoFormState = { error: string; ok?: boolean };
 
 const IMAGEN_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -71,23 +71,23 @@ export async function guardarProducto(
   };
 
   try {
-    let productoId = id;
-    let imagenAnterior: string | null = null;
     if (id) {
+      let imagenAnterior: string | null = null;
       if (nuevaImagenUrl !== undefined) {
         const actual = await prisma.productoInventario.findUnique({ where: { id }, select: { imagenUrl: true } });
         imagenAnterior = actual?.imagenUrl ?? null;
       }
       await prisma.productoInventario.update({ where: { id }, data });
-    } else {
-      const creado = await prisma.productoInventario.create({ data });
-      productoId = creado.id;
+      if (imagenAnterior && imagenAnterior !== nuevaImagenUrl) {
+        await del(imagenAnterior).catch(() => {});
+      }
+      revalidatePath("/admin/inventario");
+      revalidatePath(`/admin/inventario/${id}`);
+      return { error: "", ok: true };
     }
-    if (imagenAnterior && imagenAnterior !== nuevaImagenUrl) {
-      await del(imagenAnterior).catch(() => {});
-    }
+    const creado = await prisma.productoInventario.create({ data });
     revalidatePath("/admin/inventario");
-    redirect(`/admin/inventario/${productoId}`);
+    redirect(`/admin/inventario/${creado.id}`);
   } catch (e: unknown) {
     if (e instanceof Error && e.message.includes("Unique constraint")) {
       return { error: "Ya existe un producto con ese SKU" };

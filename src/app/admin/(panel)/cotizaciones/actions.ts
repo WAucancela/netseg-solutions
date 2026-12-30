@@ -320,6 +320,7 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
 
   const certificadoFile = formData.get("sriCertificado");
   let sriCertificadoUrl: string | undefined;
+  let certificadoAnteriorUrl: string | null = null;
   if (certificadoFile instanceof File && certificadoFile.size > 0) {
     if (certificadoFile.size > 2 * 1024 * 1024) {
       return { error: "El certificado no puede superar los 2 MB" };
@@ -327,12 +328,12 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
     const { put } = await import("@vercel/blob");
     const { randomUUID } = await import("crypto");
     const anterior = await prisma.configuracion.findUnique({ where: { id: "global" }, select: { sriCertificadoUrl: true } });
+    certificadoAnteriorUrl = anterior?.sriCertificadoUrl ?? null;
     const blob = await put(`sri-certificados/${randomUUID()}.p12`, certificadoFile, { access: "private" });
     sriCertificadoUrl = blob.url;
-    if (anterior?.sriCertificadoUrl) {
-      const { del } = await import("@vercel/blob");
-      await del(anterior.sriCertificadoUrl).catch(() => {});
-    }
+    // El blob viejo solo se borra después de que el upsert confirme el nuevo — si se
+    // borrara antes y el upsert fallara, la configuración quedaría apuntando a un
+    // certificado ya eliminado mientras el nuevo queda huérfano sin referencia.
   }
 
   const data = {
@@ -358,6 +359,11 @@ export async function guardarPlantillaTerminos(_prevState: PlantillaFormState, f
     create: { id: "global", ...data },
     update: data,
   });
+
+  if (certificadoAnteriorUrl) {
+    const { del } = await import("@vercel/blob");
+    await del(certificadoAnteriorUrl).catch(() => {});
+  }
 
   revalidatePath("/admin/cotizaciones");
   return { error: "", ok: true };

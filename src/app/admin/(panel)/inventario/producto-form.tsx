@@ -39,6 +39,20 @@ export function ProductoForm({
   const [costoUnitario, setCostoUnitario] = useState(inicial?.costoUnitario?.toString() ?? "");
   const [margenPct, setMargenPct] = useState(inicial?.margenPct?.toString() ?? "");
 
+  // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
+  // <form> igual que tras un submit nativo exitoso — eso vaciaría estos campos controlados
+  // (no tienen defaultValue) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.ok) {
+      setCostoUnitario(inicial?.costoUnitario?.toString() ?? "");
+      setMargenPct(inicial?.margenPct?.toString() ?? "");
+      setQuitarImagen(false);
+      setPreview(inicial?.imagenUrl ?? null);
+    }
+  }
+
   const pvp = calcularPvp(costoUnitario === "" ? null : Number(costoUnitario), margenPct === "" ? null : Number(margenPct), margenDefaultPct);
 
   function onImagenChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -187,6 +201,7 @@ export function ProductoForm({
         </select>
       </div>
       {state.error && <p className="form-note error" role="status">{state.error}</p>}
+      {state.ok && <p className="form-note ok" role="status">Guardado.</p>}
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar producto"}
       </button>

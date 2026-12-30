@@ -7,8 +7,15 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
 export const dynamic = "force-dynamic";
 
-export default async function CompraDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CompraDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { id } = await params;
+  const { error } = await searchParams;
   const [orden, proveedores, productos] = await Promise.all([
     prisma.ordenCompra.findUnique({ where: { id }, include: { lineas: { orderBy: { orden: "asc" } } } }),
     prisma.proveedor.findMany({ orderBy: { nombre: "asc" } }),
@@ -39,6 +46,12 @@ export default async function CompraDetailPage({ params }: { params: Promise<{ i
           )}
         </div>
       </div>
+
+      {error && (
+        <p className="form-note error" role="status" style={{ marginBottom: 14 }}>
+          {error}
+        </p>
+      )}
 
       {recibida && (
         <div className="secaas-banner" style={{ marginBottom: 16, marginTop: 0 }}>

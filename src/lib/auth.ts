@@ -83,9 +83,9 @@ export async function getSession(): Promise<SessionPayload | null> {
   const payload = await verifySessionToken(token);
   if (!payload) return null;
 
-  // Round-trip contra la BD: si el usuario fue desactivado o cambió su contraseña
-  // después de emitido este token, sessionVersion ya no calza y la sesión se revoca
-  // sin esperar a que el JWT expire por tiempo.
+  // Round-trip contra la BD: si el usuario fue desactivado, cambió de rol o cambió su
+  // contraseña después de emitido este token, sessionVersion ya no calza y la sesión se
+  // revoca sin esperar a que el JWT expire por tiempo.
   const usuario = await prisma.usuario.findUnique({
     where: { id: payload.usuarioId },
     select: { activo: true, sessionVersion: true },

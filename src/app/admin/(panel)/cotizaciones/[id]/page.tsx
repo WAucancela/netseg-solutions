@@ -20,10 +20,10 @@ export default async function CotizacionDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ guardado?: string }>;
+  searchParams: Promise<{ guardado?: string; error?: string }>;
 }) {
   const { id } = await params;
-  const { guardado } = await searchParams;
+  const { guardado, error } = await searchParams;
   const [cotizacion, clientes, facturaExistente, margenDefaultPct] = await Promise.all([
     prisma.cotizacion.findUnique({
       where: { id },
@@ -127,6 +127,11 @@ export default async function CotizacionDetailPage({
       {guardado === "1" && (
         <p className="form-note ok" role="status" style={{ marginBottom: 14 }}>
           Guardado correctamente.
+        </p>
+      )}
+      {error && (
+        <p className="form-note error" role="status" style={{ marginBottom: 14 }}>
+          {error}
         </p>
       )}
 

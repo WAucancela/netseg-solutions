@@ -90,6 +90,9 @@ export async function generarRolPagos(
   const impuestoRenta = Number(formData.get("impuestoRenta") ?? 0) || 0;
 
   if (!periodo) return { error: "Indica el período (ej. 2026-10)" };
+  if (horasExtras < 0 || otrosIngresos < 0 || otrosDescuentos < 0 || impuestoRenta < 0) {
+    return { error: "Las horas extras, ingresos, descuentos e impuesto no pueden ser negativos" };
+  }
 
   const empleado = await prisma.empleado.findUnique({ where: { id: empleadoId } });
   if (!empleado) return { error: "Empleado no encontrado" };

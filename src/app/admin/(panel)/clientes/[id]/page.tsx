@@ -10,8 +10,15 @@ import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClienteDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClienteDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { id } = await params;
+  const { error } = await searchParams;
   const [session, cliente] = await Promise.all([
     getSession(),
     prisma.cliente.findUnique({
@@ -37,6 +44,12 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
           </form>
         )}
       </div>
+
+      {error && (
+        <p className="form-note error" role="status" style={{ marginBottom: 14 }}>
+          {error}
+        </p>
+      )}
 
       <ClienteForm
         action={guardarCliente.bind(null, cliente.id)}

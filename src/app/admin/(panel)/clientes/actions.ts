@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import { getSession, puedeVender } from "@/lib/auth";
 
 export type ClienteFormState = { error: string; ok?: boolean };
@@ -120,7 +121,21 @@ export async function eliminarCliente(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return;
 
-  await prisma.cliente.delete({ where: { id } });
+  try {
+    await prisma.cliente.delete({ where: { id } });
+  } catch (e) {
+    // Un cliente con cotizaciones/facturas/proyectos/contratos/activos asociados no se
+    // puede borrar (clienteId es obligatorio en esos modelos) — mostrar un mensaje claro
+    // en vez del error crudo de FK (P2003).
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") {
+      redirect(
+        `/admin/clientes/${id}?error=${encodeURIComponent(
+          "No se puede eliminar: este cliente tiene cotizaciones, facturas, proyectos, contratos o activos asociados."
+        )}`
+      );
+    }
+    throw e;
+  }
   revalidatePath("/admin/clientes");
   redirect("/admin/clientes");
 }

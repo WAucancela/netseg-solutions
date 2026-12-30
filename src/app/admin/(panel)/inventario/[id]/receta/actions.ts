@@ -38,7 +38,7 @@ export async function buscarMateriales(query: string, excluirId: string): Promis
   return productos.map((p) => ({ ...p, costoUnitario: p.costoUnitario === null ? null : Number(p.costoUnitario) }));
 }
 
-export type RecetaFormState = { error: string };
+export type RecetaFormState = { error: string; ok?: boolean };
 
 type MaterialInput = { productoId: string; cantidad: number };
 type ServicioInput = { servicioId: string | null; descripcion: string; costo: number };
@@ -115,7 +115,7 @@ export async function guardarReceta(
   ]);
 
   revalidatePath(`/admin/inventario/${productoId}/receta`);
-  return { error: "" };
+  return { error: "", ok: true };
 }
 
 export type ProducirFormState = { error: string };

@@ -130,7 +130,11 @@ export async function crearFacturaDesdeCotizacion(cotizacionId: string) {
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      throw new Error("No se pudo generar el número de factura (colisión de secuencial), intenta de nuevo");
+      redirect(
+        `/admin/cotizaciones/${cotizacionId}?error=${encodeURIComponent(
+          "No se pudo generar el número de factura (colisión de secuencial), intenta de nuevo."
+        )}`
+      );
     }
     throw e;
   }

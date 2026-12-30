@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 
 export type ProveedorFormState = { error: string; ok?: boolean };
@@ -49,7 +50,20 @@ export async function eliminarProveedor(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return;
 
-  await prisma.proveedor.delete({ where: { id } });
+  try {
+    await prisma.proveedor.delete({ where: { id } });
+  } catch (e) {
+    // Un proveedor con órdenes de compra asociadas no se puede borrar (proveedorId es
+    // obligatorio en OrdenCompra) — mostrar un mensaje claro en vez del error crudo de FK.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") {
+      redirect(
+        `/admin/proveedores/${id}?error=${encodeURIComponent(
+          "No se puede eliminar: este proveedor tiene órdenes de compra asociadas."
+        )}`
+      );
+    }
+    throw e;
+  }
   revalidatePath("/admin/proveedores");
   redirect("/admin/proveedores");
 }

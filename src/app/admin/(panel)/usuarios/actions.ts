@@ -60,13 +60,29 @@ export async function guardarUsuario(
 
   try {
     if (id) {
-      // Si se desactiva al usuario o se le cambia la contraseña, sus sesiones ya
-      // emitidas quedan inválidas de inmediato (ver sessionVersion en lib/auth.ts).
-      const actual = await prisma.usuario.findUnique({ where: { id }, select: { activo: true } });
+      const actual = await prisma.usuario.findUnique({ where: { id }, select: { activo: true, rol: true } });
+
+      // No permitir dejar el sistema sin ningún ADMIN activo: si este usuario es el único
+      // ADMIN activo, bloquear tanto desactivarlo como quitarle el rol.
+      const perderiaAdmin = actual?.rol === "ADMIN" && (rol !== "ADMIN" || !activo);
+      if (perderiaAdmin) {
+        const otrosAdminsActivos = await prisma.usuario.count({
+          where: { rol: "ADMIN", activo: true, id: { not: id } },
+        });
+        if (otrosAdminsActivos === 0) {
+          return { error: "No puedes quitarle el rol de Administrador ni desactivar a este usuario: es el único administrador activo." };
+        }
+      }
+
+      // Si se desactiva al usuario, se le cambia el rol o se le cambia la contraseña, sus
+      // sesiones ya emitidas quedan inválidas de inmediato (ver sessionVersion en lib/auth.ts).
+      // Antes solo cubría desactivación/contraseña — un cambio de rol dejaba la sesión vieja
+      // con los permisos anteriores hasta por 7 días (vigencia del JWT).
       const seDesactiva = actual?.activo && !activo;
+      const seCambiaRol = actual !== null && actual.rol !== rol;
       await prisma.usuario.update({
         where: { id },
-        data: seDesactiva || data.passwordHash ? { ...data, sessionVersion: { increment: 1 } } : data,
+        data: seDesactiva || seCambiaRol || data.passwordHash ? { ...data, sessionVersion: { increment: 1 } } : data,
       });
       revalidatePath("/admin/usuarios");
       revalidatePath(`/admin/usuarios/${id}`);

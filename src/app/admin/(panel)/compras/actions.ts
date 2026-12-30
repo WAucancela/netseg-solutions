@@ -107,6 +107,17 @@ export async function eliminarCompra(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return;
 
+  const orden = await prisma.ordenCompra.findUnique({ where: { id }, select: { estado: true } });
+  if (orden?.estado === "RECIBIDA") {
+    // Ya movió stock e insertó movimientos de inventario (ver marcarRecibida) — borrarla
+    // dejaría ese stock y esos movimientos sin la orden que los respalda.
+    redirect(
+      `/admin/compras/${id}?error=${encodeURIComponent(
+        "No se puede eliminar: esta orden ya fue marcada como recibida y actualizó el stock."
+      )}`
+    );
+  }
+
   await prisma.ordenCompra.delete({ where: { id } });
   revalidatePath("/admin/compras");
   redirect("/admin/compras");

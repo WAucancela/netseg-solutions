@@ -67,7 +67,20 @@ export async function guardarProyecto(
 export async function eliminarProyecto(id: string) {
   const session = await getSession();
   if (session?.rol !== "ADMIN") return;
-  await prisma.proyecto.delete({ where: { id } });
+  try {
+    await prisma.proyecto.delete({ where: { id } });
+  } catch (e) {
+    // ActivoCliente.proyectoId no tiene onDelete: SetNull en el schema — si el proyecto
+    // tiene activos de red asociados, el delete viola la FK (P2003) en vez de aplicarse.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") {
+      redirect(
+        `/admin/proyectos/${id}?error=${encodeURIComponent(
+          "No se puede eliminar: este proyecto tiene activos de red asociados. Quítales el proyecto desde su ficha primero."
+        )}`
+      );
+    }
+    throw e;
+  }
   revalidatePath("/admin/proyectos");
   redirect("/admin/proyectos");
 }

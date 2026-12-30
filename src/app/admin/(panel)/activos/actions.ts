@@ -36,6 +36,13 @@ export async function guardarActivo(
     return { error: "Cliente, categoría y nombre son obligatorios" };
   }
 
+  if (proyectoId) {
+    const proyecto = await prisma.proyecto.findUnique({ where: { id: proyectoId }, select: { clienteId: true } });
+    if (!proyecto || proyecto.clienteId !== clienteId) {
+      return { error: "El proyecto seleccionado no pertenece a este cliente" };
+    }
+  }
+
   const data = {
     clienteId,
     proyectoId: proyectoId || null,

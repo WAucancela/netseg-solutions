@@ -174,6 +174,21 @@ export function RecetaForm({
   const [manoObraHoras, setManoObraHoras] = useState(inicial?.manoObraHoras ?? 0);
   const [manoObraTarifa, setManoObraTarifa] = useState(inicial?.manoObraTarifaHora ?? 0);
 
+  // Esta acción nunca redirige (ni siquiera antes de esta sesión), así que el navegador
+  // resetea el <form> tras cada guardado exitoso — eso vaciaba los inputs ocultos
+  // materialesJson/serviciosJson (derivados de este estado, controlado) aunque el dato
+  // guardado fuera correcto. Se resincroniza con lo recién guardado.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.ok) {
+      setMateriales(inicial?.materiales ?? []);
+      setServicios(inicial?.servicios ?? []);
+      setManoObraHoras(inicial?.manoObraHoras ?? 0);
+      setManoObraTarifa(inicial?.manoObraTarifaHora ?? 0);
+    }
+  }
+
   function agregarMaterial(m: MaterialBuscado) {
     setMateriales((prev) => {
       if (prev.some((x) => x.productoId === m.id)) return prev;
@@ -354,6 +369,7 @@ export function RecetaForm({
       </div>
 
       {state.error && <p className="form-note error" role="status">{state.error}</p>}
+      {state.ok && <p className="form-note ok" role="status">Guardado.</p>}
 
       <button className="btn btn-primary" type="submit" disabled={isPending}>
         {isPending ? "Guardando..." : "Guardar receta"}
