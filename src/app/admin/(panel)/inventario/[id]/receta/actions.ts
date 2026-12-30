@@ -120,6 +120,12 @@ export async function guardarReceta(
 
 export type ProducirFormState = { error: string };
 
+class StockInsuficienteError extends Error {
+  constructor(public nombreMaterial: string) {
+    super(`Stock insuficiente de "${nombreMaterial}"`);
+  }
+}
+
 export async function producir(
   productoId: string,
   _prevState: ProducirFormState,
@@ -146,32 +152,46 @@ export async function producir(
 
   const producto = await prisma.productoInventario.findUnique({ where: { id: productoId } });
 
-  await prisma.$transaction([
-    ...receta.materiales.flatMap((m) => {
-      const consumo = Number(m.cantidad) * cantidad;
-      return [
-        prisma.productoInventario.update({
-          where: { id: m.productoId },
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const m of receta.materiales) {
+        const consumo = Number(m.cantidad) * cantidad;
+        // Transición atómica: la validación de stock de arriba ya pasó, pero una producción
+        // concurrente sobre el mismo material pudo consumirlo mientras tanto (TOCTOU) — igual
+        // al patrón ya corregido en compras/marcarRecibida. Si stockActual ya no alcanza,
+        // count === 0 y abortamos toda la transacción en vez de dejar el stock en negativo.
+        const { count } = await tx.productoInventario.updateMany({
+          where: { id: m.productoId, stockActual: { gte: consumo } },
           data: { stockActual: { decrement: consumo } },
-        }),
-        prisma.movimientoInventario.create({
+        });
+        if (count === 0) throw new StockInsuficienteError(m.producto.nombre);
+
+        await tx.movimientoInventario.create({
           data: {
             productoId: m.productoId,
             tipo: "SALIDA",
             cantidad: consumo,
             motivo: `Producción de ${producto?.nombre ?? "producto compuesto"}`,
           },
-        }),
-      ];
-    }),
-    prisma.productoInventario.update({
-      where: { id: productoId },
-      data: { stockActual: { increment: cantidad } },
-    }),
-    prisma.movimientoInventario.create({
-      data: { productoId, tipo: "ENTRADA", cantidad, motivo: "Producción (ensamblado desde receta)" },
-    }),
-  ]);
+        });
+      }
+
+      await tx.productoInventario.update({
+        where: { id: productoId },
+        data: { stockActual: { increment: cantidad } },
+      });
+      await tx.movimientoInventario.create({
+        data: { productoId, tipo: "ENTRADA", cantidad, motivo: "Producción (ensamblado desde receta)" },
+      });
+    });
+  } catch (e) {
+    if (e instanceof StockInsuficienteError) {
+      return {
+        error: `El stock de "${e.nombreMaterial}" cambió mientras se procesaba la producción (otra producción concurrente lo consumió) — vuelve a intentarlo.`,
+      };
+    }
+    throw e;
+  }
 
   revalidatePath(`/admin/inventario/${productoId}`);
   revalidatePath(`/admin/inventario/${productoId}/receta`);

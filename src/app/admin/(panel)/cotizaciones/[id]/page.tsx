@@ -11,6 +11,7 @@ import { parseCronograma } from "@/lib/cronograma";
 import { formatFechaHora } from "@/lib/dates";
 import { EnviarCotizacionButton } from "./enviar-cotizacion-button";
 import { AdjuntosCotizacion } from "./adjuntos-cotizacion";
+import { getMargenDefaultPct } from "@/lib/precios.server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function CotizacionDetailPage({
 }) {
   const { id } = await params;
   const { guardado } = await searchParams;
-  const [cotizacion, clientes, facturaExistente] = await Promise.all([
+  const [cotizacion, clientes, facturaExistente, margenDefaultPct] = await Promise.all([
     prisma.cotizacion.findUnique({
       where: { id },
       include: {
@@ -36,6 +37,7 @@ export default async function CotizacionDetailPage({
     }),
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     prisma.factura.findUnique({ where: { cotizacionId: id } }),
+    getMargenDefaultPct(),
   ]);
   if (!cotizacion) notFound();
 
@@ -179,6 +181,7 @@ export default async function CotizacionDetailPage({
       <CotizacionForm
         action={guardarCotizacion.bind(null, cotizacion.id)}
         clientes={clientes}
+        margenDefaultPct={margenDefaultPct}
         esNuevaVersion={esUltimaVersion && cotizacion.estado !== "BORRADOR"}
         inicial={{
           clienteId: cotizacion.clienteId,

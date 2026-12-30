@@ -5,6 +5,7 @@ import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from 
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 import { lineaInputStyle } from "@/lib/form-styles";
+import { calcularPvp } from "@/lib/precios";
 
 const initialState: CotizacionFormState = { error: "" };
 
@@ -78,13 +79,23 @@ function sumarDiasISO(fechaISO: string, dias: number): string {
   return fechaISOLocal(d);
 }
 
-function precioSugerido(p: ProductoBuscado): string {
-  if (p.costoUnitario === null) return "";
-  const conMargen = p.costoUnitario * (1 + (p.margenPct ?? 0) / 100);
+function precioSugerido(p: ProductoBuscado, margenDefaultPct: number): string {
+  const conMargen = calcularPvp(p.costoUnitario, p.margenPct, margenDefaultPct);
+  if (conMargen === null) return "";
   return String(Math.round(conMargen * 100) / 100);
 }
 
-function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: string; onSeleccionar: (p: ProductoBuscado) => void }) {
+function BuscadorProductos({
+  id,
+  label,
+  margenDefaultPct,
+  onSeleccionar,
+}: {
+  id: string;
+  label: string;
+  margenDefaultPct: number;
+  onSeleccionar: (p: ProductoBuscado) => void;
+}) {
   const [termino, setTermino] = useState("");
   const [resultados, setResultados] = useState<ProductoBuscado[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -204,7 +215,7 @@ function BuscadorProductos({ id, label, onSeleccionar }: { id: string; label: st
                   )}
                 </span>
                 <span style={{ fontSize: ".78rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
-                  {r.costoUnitario === null ? "—" : fmt(Number(precioSugerido(r)))}
+                  {r.costoUnitario === null ? "—" : fmt(Number(precioSugerido(r, margenDefaultPct)))}
                 </span>
               </button>
             ))
@@ -315,6 +326,7 @@ export function CotizacionForm({
   solicitudIdPreseleccionado,
   esNuevaVersion,
   inicial,
+  margenDefaultPct,
 }: {
   action: (prevState: CotizacionFormState, formData: FormData) => Promise<CotizacionFormState>;
   clientes: { id: string; razonSocial: string }[];
@@ -322,6 +334,7 @@ export function CotizacionForm({
   solicitudIdPreseleccionado?: string;
   esNuevaVersion?: boolean;
   inicial?: CotizacionInicial;
+  margenDefaultPct: number;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const solicitudId = inicial?.solicitudId ?? solicitudIdPreseleccionado ?? "";
@@ -357,7 +370,13 @@ export function CotizacionForm({
     setLineas((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
   }
   function agregarProducto(p: ProductoBuscado) {
-    const nueva: Linea = { categoria: p.categoria, descripcion: p.nombre, cantidad: "1", unidad: p.unidad, precioUnitario: precioSugerido(p) };
+    const nueva: Linea = {
+      categoria: p.categoria,
+      descripcion: p.nombre,
+      cantidad: "1",
+      unidad: p.unidad,
+      precioUnitario: precioSugerido(p, margenDefaultPct),
+    };
     setLineas((prev) => {
       // Si solo hay una línea en blanco (el estado inicial del formulario), se reemplaza en vez
       // de dejarla huérfana junto a la nueva.
@@ -572,6 +591,7 @@ export function CotizacionForm({
           <BuscadorProductos
             id="nueva-linea"
             label="Buscar producto del inventario para agregar una línea nueva"
+            margenDefaultPct={margenDefaultPct}
             onSeleccionar={agregarProducto}
           />
         </div>
