@@ -17,9 +17,12 @@ export function ImportarExportarProductos() {
           <p style={{ color: "var(--muted)", fontSize: ".82rem", maxWidth: 560 }}>
             Descarga el formato con tu inventario actual, edítalo en Excel/Sheets y vuelve a subirlo para crear o
             actualizar productos en bloque. Columnas: <span className="mono">sku, nombre, categoria, unidad, tipo,
-            stockActual, stockMinimo, costoUnitario, proveedor</span>. Un producto se actualiza si su{" "}
+            stockActual, stockMinimo, costoUnitario, proveedor, imagenUrl</span>. Un producto se actualiza si su{" "}
             <strong>sku</strong> ya existe; si lo dejas vacío, se crea uno nuevo. El stock actual solo se usa al
-            crear (para productos existentes ajusta el stock desde su ficha).
+            crear (para productos existentes ajusta el stock desde su ficha). Si quitas una columna del archivo, ese
+            campo no se toca en los productos que se actualizan. <span className="mono">imagenUrl</span> es opcional:
+            si la pones y el producto todavía no tiene foto propia, la descarga desde esa URL y la sube; nunca
+            reemplaza una foto que ya exista.
           </p>
         </div>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- descarga un archivo CSV, no una página */}

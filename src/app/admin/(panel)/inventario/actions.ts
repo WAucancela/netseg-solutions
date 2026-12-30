@@ -141,6 +141,31 @@ export async function ajustarStock(
   return { error: "" };
 }
 
+async function descargarYSubirImagen(url: string): Promise<{ url: string } | { error: string }> {
+  let resp: Response;
+  try {
+    resp = await fetch(url);
+  } catch {
+    return { error: `no se pudo descargar la imagen (${url})` };
+  }
+  if (!resp.ok) return { error: `la imagen respondió ${resp.status} (${url})` };
+
+  const contentType = resp.headers.get("content-type") ?? "";
+  const ext = extensionParaImagen(contentType);
+  if (!ext) return { error: `tipo de imagen no soportado "${contentType}" (${url})` };
+
+  const buffer = await resp.arrayBuffer();
+  if (buffer.byteLength === 0) return { error: `imagen vacía (${url})` };
+  if (buffer.byteLength > IMAGEN_MAX_BYTES) return { error: `imagen supera 5 MB (${url})` };
+
+  const blob = await put(`productos/${randomUUID()}.${ext}`, Buffer.from(buffer), {
+    access: "public",
+    addRandomSuffix: false,
+    contentType,
+  });
+  return { url: blob.url };
+}
+
 export type ImportarFormState = { mensaje: string; errores: string[] };
 
 export async function importarProductos(
@@ -175,17 +200,19 @@ export async function importarProductos(
   const iStockMinimo = col("stockminimo");
   const iCosto = col("costounitario");
   const iProveedor = col("proveedor");
+  const iImagenUrl = col("imagenurl");
 
   type FilaValida = {
     sku: string | null;
     nombre: string;
     categoria: string;
-    unidad: string;
-    tipo: TipoProductoInventario;
+    unidad: string | undefined;
+    tipo: TipoProductoInventario | undefined;
     stockActual: number;
-    stockMinimo: number;
-    costoUnitario: number | null;
-    proveedorNombre: string | null;
+    stockMinimo: number | undefined;
+    costoUnitario: number | null | undefined;
+    proveedorNombre: string | null | undefined;
+    imagenUrl: string | null;
   };
 
   const errores: string[] = [];
@@ -212,13 +239,13 @@ export async function importarProductos(
     }
 
     const sku = iSku === -1 ? "" : (fila[iSku] ?? "").trim();
-    const unidad = iUnidad === -1 ? "" : (fila[iUnidad] ?? "").trim();
+    const unidadRaw = iUnidad === -1 ? "" : (fila[iUnidad] ?? "").trim();
     const tipoRaw = iTipo === -1 ? "" : (fila[iTipo] ?? "").trim().toUpperCase();
-    const tipo: TipoProductoInventario = tipoRaw === "COMPUESTO" ? "COMPUESTO" : "SIMPLE";
     const costoRaw = iCosto === -1 ? "" : (fila[iCosto] ?? "").trim();
     const stockMinimoRaw = iStockMinimo === -1 ? "" : (fila[iStockMinimo] ?? "").trim();
     const stockActualRaw = iStockActual === -1 ? "" : (fila[iStockActual] ?? "").trim();
     const proveedorRaw = iProveedor === -1 ? "" : (fila[iProveedor] ?? "").trim();
+    const imagenUrlRaw = iImagenUrl === -1 ? "" : (fila[iImagenUrl] ?? "").trim();
 
     if (costoRaw && Number.isNaN(Number(costoRaw))) {
       errores.push(`Línea ${numLinea}: costo unitario inválido`);
@@ -233,16 +260,20 @@ export async function importarProductos(
       continue;
     }
 
+    // Una columna ausente del archivo (índice -1) deja el campo en undefined: al actualizar un
+    // producto existente no se toca ese campo, en vez de resetearlo al default (bug previo de
+    // archivos editados a propósito con menos columnas que el formato completo).
     validas.push({
       sku: sku || null,
       nombre,
       categoria,
-      unidad: unidad || "unidad",
-      tipo,
+      unidad: iUnidad === -1 ? undefined : unidadRaw || "unidad",
+      tipo: iTipo === -1 ? undefined : (tipoRaw === "COMPUESTO" ? "COMPUESTO" : "SIMPLE"),
       stockActual: stockActualRaw === "" ? 0 : Number(stockActualRaw),
-      stockMinimo: stockMinimoRaw === "" ? 0 : Number(stockMinimoRaw),
-      costoUnitario: costoRaw === "" ? null : Number(costoRaw),
-      proveedorNombre: proveedorRaw || null,
+      stockMinimo: iStockMinimo === -1 ? undefined : (stockMinimoRaw === "" ? 0 : Number(stockMinimoRaw)),
+      costoUnitario: iCosto === -1 ? undefined : (costoRaw === "" ? null : Number(costoRaw)),
+      proveedorNombre: iProveedor === -1 ? undefined : (proveedorRaw || null),
+      imagenUrl: imagenUrlRaw || null,
     });
   }
 
@@ -278,15 +309,38 @@ export async function importarProductos(
     skusDelArchivo.length > 0
       ? await prisma.productoInventario.findMany({
           where: { sku: { in: skusDelArchivo } },
-          select: { id: true, sku: true },
+          select: { id: true, sku: true, imagenUrl: true },
         })
       : [];
   const idPorSku = new Map(existentes.map((p) => [p.sku as string, p.id]));
+  const imagenActualPorSku = new Map(existentes.map((p) => [p.sku as string, p.imagenUrl]));
 
   const paraCrear = validas.filter((f) => !f.sku || !idPorSku.has(f.sku));
   const paraActualizar = validas.filter((f) => f.sku && idPorSku.has(f.sku));
 
   const nuevosConId = paraCrear.map((f) => ({ ...f, id: randomUUID() }));
+
+  // Imágenes por URL: solo se descargan para filas que de verdad la traen y, al actualizar,
+  // solo si el producto todavía no tiene una propia (nunca pisa una imagen ya subida a mano).
+  // Concurrencia baja y errores por fila (no abortan el resto) porque dependen de un sitio externo.
+  const IMG_CONCURRENCIA = 6;
+  const filasConImagenNueva = [...nuevosConId, ...paraActualizar].filter(
+    (f) => f.imagenUrl && (!f.sku || !imagenActualPorSku.get(f.sku))
+  );
+  const imagenSubidaPorSku = new Map<string, string>();
+  for (let i = 0; i < filasConImagenNueva.length; i += IMG_CONCURRENCIA) {
+    const lote = filasConImagenNueva.slice(i, i + IMG_CONCURRENCIA);
+    await Promise.all(
+      lote.map(async (f) => {
+        const resultado = await descargarYSubirImagen(f.imagenUrl!);
+        if ("error" in resultado) {
+          errores.push(`SKU ${f.sku ?? "(sin sku)"}: ${resultado.error}`);
+        } else if (f.sku) {
+          imagenSubidaPorSku.set(f.sku, resultado.url);
+        }
+      })
+    );
+  }
 
   if (nuevosConId.length > 0) {
     await prisma.productoInventario.createMany({
@@ -295,12 +349,13 @@ export async function importarProductos(
         sku: f.sku,
         nombre: f.nombre,
         categoria: f.categoria,
-        unidad: f.unidad,
-        tipo: f.tipo,
+        unidad: f.unidad ?? "unidad",
+        tipo: f.tipo ?? "SIMPLE",
         stockActual: f.stockActual,
-        stockMinimo: f.stockMinimo,
-        costoUnitario: f.costoUnitario,
+        stockMinimo: f.stockMinimo ?? 0,
+        costoUnitario: f.costoUnitario ?? null,
         proveedorId: f.proveedorNombre ? (proveedorPorNombre.get(f.proveedorNombre.toLowerCase()) ?? null) : null,
+        imagenUrl: f.sku ? (imagenSubidaPorSku.get(f.sku) ?? null) : null,
       })),
       skipDuplicates: true,
     });
@@ -328,11 +383,14 @@ export async function importarProductos(
           data: {
             nombre: f.nombre,
             categoria: f.categoria,
-            unidad: f.unidad,
-            tipo: f.tipo,
-            stockMinimo: f.stockMinimo,
-            costoUnitario: f.costoUnitario,
-            proveedorId: f.proveedorNombre ? (proveedorPorNombre.get(f.proveedorNombre.toLowerCase()) ?? null) : null,
+            ...(f.unidad !== undefined ? { unidad: f.unidad } : {}),
+            ...(f.tipo !== undefined ? { tipo: f.tipo } : {}),
+            ...(f.stockMinimo !== undefined ? { stockMinimo: f.stockMinimo } : {}),
+            ...(f.costoUnitario !== undefined ? { costoUnitario: f.costoUnitario } : {}),
+            ...(f.sku && imagenSubidaPorSku.has(f.sku) ? { imagenUrl: imagenSubidaPorSku.get(f.sku) } : {}),
+            ...(f.proveedorNombre !== undefined
+              ? { proveedorId: f.proveedorNombre ? (proveedorPorNombre.get(f.proveedorNombre.toLowerCase()) ?? null) : null }
+              : {}),
           },
         })
       )

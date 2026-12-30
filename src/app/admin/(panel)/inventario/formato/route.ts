@@ -14,6 +14,7 @@ const COLUMNAS = [
   "stockMinimo",
   "costoUnitario",
   "proveedor",
+  "imagenUrl",
 ];
 
 export async function GET() {
@@ -34,6 +35,7 @@ export async function GET() {
       String(Number(p.stockMinimo)),
       p.costoUnitario === null ? "" : String(Number(p.costoUnitario)),
       p.proveedor?.nombre ?? "",
+      p.imagenUrl ?? "",
     ]);
   }
 
