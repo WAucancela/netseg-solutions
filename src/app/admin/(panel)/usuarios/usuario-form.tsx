@@ -25,6 +25,15 @@ export function UsuarioForm({
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [rol, setRol] = useState(inicial?.rol ?? "TECNICO");
 
+  // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
+  // <form> igual que tras un submit nativo exitoso — eso descuadra el <select> controlado
+  // (vuelve a la primera opción) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.ok) setRol(inicial?.rol ?? "TECNICO");
+  }
+
   return (
     <form action={formAction} className="admin-card">
       <div className="row2">

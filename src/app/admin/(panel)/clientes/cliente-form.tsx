@@ -31,6 +31,20 @@ export function ClienteForm({
   const [nombreComercial, setNombreComercial] = useState(inicial?.nombreComercial ?? "");
   const [direccion, setDireccion] = useState(inicial?.direccion ?? "");
 
+  // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
+  // <form> igual que tras un submit nativo exitoso — eso vacía estos campos controlados
+  // (no tienen defaultValue) aunque el dato guardado sea correcto. Se resincroniza aquí.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.ok) {
+      setRuc(inicial?.ruc ?? "");
+      setRazonSocial(inicial?.razonSocial ?? "");
+      setNombreComercial(inicial?.nombreComercial ?? "");
+      setDireccion(inicial?.direccion ?? "");
+    }
+  }
+
   async function onRucBlur() {
     const resultado = await buscar(ruc);
     if (resultado?.ok) {

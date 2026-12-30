@@ -28,6 +28,18 @@ export function ServicioForm({
   const [preview, setPreview] = useState<string | null>(inicial?.imagenUrl ?? null);
   const [quitarImagen, setQuitarImagen] = useState(false);
 
+  // Al quedarse en la página tras guardar (ya no redirige), el navegador resetea el
+  // <form> igual que tras un submit nativo exitoso — eso descuadra el checkbox controlado
+  // "quitarImagen". Se resincroniza con la imagen ya persistida.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.ok) {
+      setQuitarImagen(false);
+      setPreview(inicial?.imagenUrl ?? null);
+    }
+  }
+
   function onImagenChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) {
