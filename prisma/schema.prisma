@@ -409,6 +409,9 @@ model LineaCotizacion {
   cantidad       Decimal    @db.Decimal(10, 2)
   unidad         String     @default("u")
   precioUnitario Decimal    @db.Decimal(10, 2)
+  // Foto del producto de inventario, copiada al momento de agregar la línea (no es un link en
+  // vivo al producto). Solo se llena para categorías de equipo real — ver CATEGORIAS_SIN_FOTO_COTIZACION.
+  imagenUrl      String?
   orden          Int        @default(0)
 
   @@index([cotizacionId])

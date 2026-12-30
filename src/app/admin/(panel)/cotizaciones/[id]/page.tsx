@@ -212,6 +212,7 @@ export default async function CotizacionDetailPage({
             cantidad: String(Number(l.cantidad)),
             unidad: l.unidad,
             precioUnitario: String(Number(l.precioUnitario)),
+            imagenUrl: l.imagenUrl,
           })),
         }}
       />

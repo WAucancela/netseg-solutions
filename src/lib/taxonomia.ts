@@ -34,6 +34,17 @@ export const CATEGORIA_OPCIONES = Object.entries(CATEGORIAS).map(([codigo, etiqu
 }));
 
 /**
+ * Categorias que no son "equipo" propiamente (cableado/ductería, mano de obra, licencias,
+ * sin clasificar): sus productos nunca copian foto a una línea de cotización, aunque la tengan
+ * en Inventario, para que el PDF no mezcle canaletas/cables/servicios con equipos reales.
+ */
+const CATEGORIAS_SIN_FOTO_COTIZACION: ReadonlySet<CategoriaCodigo> = new Set(["CAB", "MOB", "LIC", "OTR"]);
+
+export function mostrarFotoEnCotizacion(categoria: string): boolean {
+  return !CATEGORIAS_SIN_FOTO_COTIZACION.has(categoria as CategoriaCodigo);
+}
+
+/**
  * Mapea una categoria "cruda" de un catalogo de proveedor (ej. "CCTV > Grabadores IP",
  * "PPA > Motor corredizo") a uno de los codigos de `CATEGORIAS`. Los proveedores suelen usar
  * un esquema de categorias mucho mas granular que el nuestro (que se comparte con InfraControl),

@@ -9,7 +9,14 @@ import { getSession, puedeVender } from "@/lib/auth";
 
 export type CotizacionFormState = { error: string };
 
-type LineaInput = { categoria: string | null; descripcion: string; cantidad: number; unidad: string; precioUnitario: number };
+type LineaInput = {
+  categoria: string | null;
+  descripcion: string;
+  cantidad: number;
+  unidad: string;
+  precioUnitario: number;
+  imagenUrl: string | null;
+};
 
 export type ProductoBuscado = {
   id: string;
@@ -19,6 +26,7 @@ export type ProductoBuscado = {
   unidad: string;
   costoUnitario: number | null;
   margenPct: number | null;
+  imagenUrl: string | null;
 };
 
 export type BusquedaProductos = { resultados: ProductoBuscado[]; total: number };
@@ -49,7 +57,7 @@ export async function buscarProductos(query: string): Promise<BusquedaProductos>
       where,
       orderBy: { nombre: "asc" },
       take: BUSQUEDA_LIMITE,
-      select: { id: true, nombre: true, categoria: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
+      select: { id: true, nombre: true, categoria: true, sku: true, unidad: true, costoUnitario: true, margenPct: true, imagenUrl: true },
     }),
     prisma.productoInventario.count({ where }),
   ]);
@@ -93,6 +101,7 @@ function parseLineas(raw: string): LineaInput[] | null {
           cantidad: Number(l.cantidad),
           unidad: String(l.unidad ?? "u").trim() || "u",
           precioUnitario: precioRaw === "" || precioRaw === null || precioRaw === undefined ? NaN : Number(precioRaw),
+          imagenUrl: typeof l.imagenUrl === "string" && l.imagenUrl.trim() ? l.imagenUrl.trim() : null,
         };
       })
       .filter((l) => l.descripcion && Number.isFinite(l.cantidad) && l.cantidad > 0 && Number.isFinite(l.precioUnitario) && l.precioUnitario >= 0);
@@ -264,6 +273,7 @@ export async function duplicarCotizacion(id: string) {
             cantidad: l.cantidad,
             unidad: l.unidad,
             precioUnitario: l.precioUnitario,
+            imagenUrl: l.imagenUrl,
             orden,
           })),
         },

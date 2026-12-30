@@ -55,6 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       cantidad: Number(l.cantidad),
       unidad: l.unidad,
       precioUnitario: Number(l.precioUnitario),
+      imagenUrl: l.imagenUrl,
     })),
     cliente: {
       razonSocial: cotizacion.cliente.razonSocial,

@@ -1,4 +1,4 @@
-import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import type { ActividadCronograma } from "@/lib/cronograma";
 
 const INK = "#0f172a";
@@ -60,9 +60,11 @@ const styles = StyleSheet.create({
   theadCell: { color: "#ffffff", fontSize: 7.5, fontFamily: "Helvetica-Bold", padding: 4 },
   categoriaRow: { backgroundColor: SURFACE_2, borderLeftWidth: 3, borderLeftColor: ACCENT, paddingVertical: 3, paddingHorizontal: 5 },
   categoriaText: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: INK },
-  lineaRow: { flexDirection: "row", borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 3 },
+  lineaRow: { flexDirection: "row", borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 3, alignItems: "center" },
   cellNum: { width: 20, fontSize: 8, paddingHorizontal: 4 },
-  cellDesc: { flex: 1, fontSize: 8, paddingHorizontal: 4 },
+  cellDesc: { flex: 1, flexDirection: "row", alignItems: "center", gap: 5, fontSize: 8, paddingHorizontal: 4 },
+  cellDescText: { flex: 1, fontSize: 8 },
+  cellDescImg: { width: 22, height: 22, borderRadius: 3, objectFit: "cover" },
   cellCant: { width: 36, fontSize: 8, paddingHorizontal: 4, textAlign: "center" },
   cellUnid: { width: 28, fontSize: 8, paddingHorizontal: 4, textAlign: "center" },
   cellPrecio: { width: 52, fontSize: 8, paddingHorizontal: 4, textAlign: "right" },
@@ -99,7 +101,14 @@ const styles = StyleSheet.create({
   legendText: { fontSize: 7, color: MUTED },
 });
 
-export type LineaPdf = { categoria: string | null; descripcion: string; cantidad: number; unidad: string; precioUnitario: number };
+export type LineaPdf = {
+  categoria: string | null;
+  descripcion: string;
+  cantidad: number;
+  unidad: string;
+  precioUnitario: number;
+  imagenUrl: string | null;
+};
 
 export type CotizacionPdfData = {
   numero: string;
@@ -245,7 +254,11 @@ function TablaLineas({ data, subtotal, iva, total }: { data: CotizacionPdfData; 
             {cat.lineas.map((l) => (
               <View key={l.numero} style={styles.lineaRow} wrap={false}>
                 <Text style={styles.cellNum}>{l.numero}</Text>
-                <Text style={styles.cellDesc}>{l.descripcion}</Text>
+                <View style={styles.cellDesc}>
+                  {/* eslint-disable-next-line jsx-a11y/alt-text -- Image aquí es el componente de @react-pdf/renderer, no un <img> HTML; no tiene prop alt */}
+                  {l.imagenUrl && <Image src={l.imagenUrl} style={styles.cellDescImg} />}
+                  <Text style={styles.cellDescText}>{l.descripcion}</Text>
+                </View>
                 <Text style={styles.cellCant}>{l.cantidad}</Text>
                 <Text style={styles.cellUnid}>{l.unidad}</Text>
                 <Text style={styles.cellPrecio}>{fmt(l.precioUnitario)}</Text>

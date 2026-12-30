@@ -6,10 +6,18 @@ import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronogr
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 import { lineaInputStyle } from "@/lib/form-styles";
 import { calcularPvp } from "@/lib/precios";
+import { mostrarFotoEnCotizacion } from "@/lib/taxonomia";
 
 const initialState: CotizacionFormState = { error: "" };
 
-type Linea = { categoria: string; descripcion: string; cantidad: string; unidad: string; precioUnitario: string };
+type Linea = {
+  categoria: string;
+  descripcion: string;
+  cantidad: string;
+  unidad: string;
+  precioUnitario: string;
+  imagenUrl: string | null;
+};
 
 type CotizacionInicial = {
   clienteId: string;
@@ -216,6 +224,14 @@ function BuscadorProductos({
                 onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
               >
+                {r.imagenUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element -- thumbnail pequeño dentro de una lista de resultados, next/image no aporta aquí
+                  <img
+                    src={r.imagenUrl}
+                    alt=""
+                    style={{ width: 24, height: 24, borderRadius: 5, objectFit: "cover", border: "1px solid var(--border)", flexShrink: 0 }}
+                  />
+                )}
                 <span style={{ fontSize: ".78rem", lineHeight: 1.3, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {r.nombre}
                   {r.sku && (
@@ -352,7 +368,7 @@ export function CotizacionForm({
   const [lineas, setLineas] = useState<Linea[]>(
     inicial?.lineas && inicial.lineas.length > 0
       ? inicial.lineas
-      : [{ categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]
+      : [{ categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "", imagenUrl: null }]
   );
   const [ivaPct, setIvaPct] = useState(inicial?.ivaPct ?? 15);
   const [descuentoPct, setDescuentoPct] = useState(inicial?.descuentoPct ?? 0);
@@ -387,6 +403,7 @@ export function CotizacionForm({
       cantidad: "1",
       unidad: p.unidad,
       precioUnitario: precioSugerido(p, margenDefaultPct),
+      imagenUrl: mostrarFotoEnCotizacion(p.categoria) ? p.imagenUrl : null,
     };
     setLineas((prev) => {
       // Si solo hay una línea en blanco (el estado inicial del formulario), se reemplaza en vez
@@ -396,7 +413,7 @@ export function CotizacionForm({
     });
   }
   function addLinea() {
-    setLineas((prev) => [...prev, { categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "" }]);
+    setLineas((prev) => [...prev, { categoria: "", descripcion: "", cantidad: "1", unidad: "u", precioUnitario: "", imagenUrl: null }]);
   }
   function removeLinea(i: number) {
     setLineas((prev) => prev.filter((_, idx) => idx !== i));
@@ -634,14 +651,24 @@ export function CotizacionForm({
                   onChange={(e) => updateLinea(i, "categoria", e.target.value)}
                   style={lineaInputStyle}
                 />
-                <input
-                  type="text"
-                  placeholder="Descripción"
-                  aria-label={`Descripción (línea ${i + 1})`}
-                  value={l.descripcion}
-                  onChange={(e) => updateLinea(i, "descripcion", e.target.value)}
-                  style={lineaInputStyle}
-                />
+                <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                  {l.imagenUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element -- thumbnail pequeño dentro de una fila dinámica, next/image no aporta aquí
+                    <img
+                      src={l.imagenUrl}
+                      alt=""
+                      style={{ width: 28, height: 28, borderRadius: 6, objectFit: "cover", border: "1px solid var(--border)", flexShrink: 0 }}
+                    />
+                  )}
+                  <input
+                    type="text"
+                    placeholder="Descripción"
+                    aria-label={`Descripción (línea ${i + 1})`}
+                    value={l.descripcion}
+                    onChange={(e) => updateLinea(i, "descripcion", e.target.value)}
+                    style={{ ...lineaInputStyle, flex: 1, minWidth: 0 }}
+                  />
+                </div>
                 <input
                   type="number"
                   step="0.01"
