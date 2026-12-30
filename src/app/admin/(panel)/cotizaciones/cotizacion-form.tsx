@@ -98,6 +98,7 @@ function BuscadorProductos({
 }) {
   const [termino, setTermino] = useState("");
   const [resultados, setResultados] = useState<ProductoBuscado[]>([]);
+  const [totalResultados, setTotalResultados] = useState(0);
   const [buscando, setBuscando] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -111,6 +112,7 @@ function BuscadorProductos({
     if (q.length < 2) {
       busquedaIdRef.current += 1;
       setResultados([]);
+      setTotalResultados(0);
       setBuscando(false);
       return;
     }
@@ -119,9 +121,10 @@ function BuscadorProductos({
     const idActual = ++busquedaIdRef.current;
     const timeout = setTimeout(() => {
       buscarProductos(q)
-        .then((r) => {
+        .then(({ resultados: r, total }) => {
           if (busquedaIdRef.current !== idActual) return;
           setResultados(r);
+          setTotalResultados(total);
           setAbierto(true);
         })
         .finally(() => {
@@ -178,7 +181,13 @@ function BuscadorProductos({
           ) : resultados.length === 0 ? (
             <p style={{ color: "var(--muted)", fontSize: ".78rem", padding: "6px 8px" }}>Sin resultados para &quot;{termino}&quot;.</p>
           ) : (
-            resultados.map((r) => (
+            <>
+            {totalResultados > resultados.length && (
+              <p style={{ color: "var(--warn)", fontSize: ".74rem", padding: "4px 8px", margin: 0 }}>
+                Mostrando {resultados.length} de {totalResultados}. Agrega más palabras (marca, modelo o SKU) para afinar.
+              </p>
+            )}
+            {resultados.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -219,7 +228,8 @@ function BuscadorProductos({
                   {r.costoUnitario === null ? "—" : fmt(Number(precioSugerido(r, margenDefaultPct)))}
                 </span>
               </button>
-            ))
+            ))}
+            </>
           )}
         </div>
       )}

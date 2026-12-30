@@ -21,33 +21,47 @@ export type ProductoBuscado = {
   margenPct: number | null;
 };
 
-export async function buscarProductos(query: string): Promise<ProductoBuscado[]> {
+export type BusquedaProductos = { resultados: ProductoBuscado[]; total: number };
+
+const BUSQUEDA_LIMITE = 20;
+
+export async function buscarProductos(query: string): Promise<BusquedaProductos> {
   const session = await getSession();
-  if (!puedeVender(session)) return [];
+  if (!puedeVender(session)) return { resultados: [], total: 0 };
 
   const q = query.trim();
-  if (q.length < 2) return [];
+  if (q.length < 2) return { resultados: [], total: 0 };
 
   // Cada palabra debe aparecer en algún lado (nombre o sku), en cualquier orden — así
   // "camara hikvision 4mp" encuentra "CAMARA IP TUBO 4MP HIKVISION" aunque no sea sustring literal.
   const palabras = q.split(/\s+/).filter(Boolean);
+  const where: Prisma.ProductoInventarioWhereInput = {
+    AND: palabras.map((palabra) => ({
+      OR: [{ nombre: { contains: palabra, mode: "insensitive" } }, { sku: { contains: palabra, mode: "insensitive" } }],
+    })),
+  };
 
-  const productos = await prisma.productoInventario.findMany({
-    where: {
-      AND: palabras.map((palabra) => ({
-        OR: [{ nombre: { contains: palabra, mode: "insensitive" } }, { sku: { contains: palabra, mode: "insensitive" } }],
-      })),
-    },
-    orderBy: { nombre: "asc" },
-    take: 20,
-    select: { id: true, nombre: true, categoria: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
-  });
+  // Un término genérico (p. ej. "tubo") puede calzar con muchos más productos de los que se
+  // muestran: se devuelve el total real además del recorte, para que la UI avise de recortar
+  // la búsqueda en vez de dejar productos invisibles sin ningún indicio de que existen.
+  const [productos, total] = await Promise.all([
+    prisma.productoInventario.findMany({
+      where,
+      orderBy: { nombre: "asc" },
+      take: BUSQUEDA_LIMITE,
+      select: { id: true, nombre: true, categoria: true, sku: true, unidad: true, costoUnitario: true, margenPct: true },
+    }),
+    prisma.productoInventario.count({ where }),
+  ]);
 
-  return productos.map((p) => ({
-    ...p,
-    costoUnitario: p.costoUnitario === null ? null : Number(p.costoUnitario),
-    margenPct: p.margenPct === null ? null : Number(p.margenPct),
-  }));
+  return {
+    total,
+    resultados: productos.map((p) => ({
+      ...p,
+      costoUnitario: p.costoUnitario === null ? null : Number(p.costoUnitario),
+      margenPct: p.margenPct === null ? null : Number(p.margenPct),
+    })),
+  };
 }
 
 async function siguienteNumero(tx: Prisma.TransactionClient): Promise<string> {
