@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from "./actions";
+import { buscarActividades, type ActividadCatalogoBuscada } from "../actividades/actions";
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 import { lineaInputStyle } from "@/lib/form-styles";
@@ -253,6 +254,127 @@ function BuscadorProductos({
   );
 }
 
+const TIPO_ACTIVIDAD_LABEL: Record<string, string> = { sitio: "Sitio", taller: "Taller", hito: "Hito" };
+
+function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCatalogoBuscada) => void }) {
+  const [termino, setTermino] = useState("");
+  const [resultados, setResultados] = useState<ActividadCatalogoBuscada[]>([]);
+  const [totalResultados, setTotalResultados] = useState(0);
+  const [buscando, setBuscando] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const busquedaIdRef = useRef(0);
+
+  useEffect(() => {
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- activa el estado de búsqueda
+       en cuanto cambia el término, antes de que dispare el timeout del debounce */
+    setBuscando(true);
+    const idActual = ++busquedaIdRef.current;
+    const timeout = setTimeout(() => {
+      buscarActividades(termino.trim())
+        .then(({ resultados: r, total }) => {
+          if (busquedaIdRef.current !== idActual) return;
+          setResultados(r);
+          setTotalResultados(total);
+        })
+        .finally(() => {
+          if (busquedaIdRef.current === idActual) setBuscando(false);
+        });
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [termino]);
+
+  useEffect(() => {
+    function onClickFuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
+      }
+    }
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
+  }, []);
+
+  return (
+    <div ref={contenedorRef} style={{ position: "relative" }}>
+      <input
+        type="text"
+        placeholder="Buscar actividad del catálogo (o deja vacío para ver todas)..."
+        aria-label="Buscar actividad del catálogo para agregar al cronograma"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        aria-controls="buscador-actividades-resultados"
+        value={termino}
+        onChange={(e) => setTermino(e.target.value)}
+        onFocus={() => setAbierto(true)}
+        style={{ fontSize: ".82rem" }}
+      />
+      {abierto && (
+        <div
+          id="buscador-actividades-resultados"
+          className="admin-card"
+          role="listbox"
+          aria-label="Resultados de búsqueda de actividades"
+          style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 20, maxHeight: 320, overflowY: "auto", padding: 4 }}
+        >
+          {buscando ? (
+            <p style={{ color: "var(--muted)", fontSize: ".78rem", padding: "6px 8px" }}>Buscando...</p>
+          ) : resultados.length === 0 ? (
+            <p style={{ color: "var(--muted)", fontSize: ".78rem", padding: "6px 8px" }}>
+              {termino.trim() ? <>Sin resultados para &quot;{termino}&quot;.</> : "El catálogo de actividades está vacío."}
+            </p>
+          ) : (
+            <>
+              {totalResultados > resultados.length && (
+                <p style={{ color: "var(--warn)", fontSize: ".74rem", padding: "4px 8px", margin: 0 }}>
+                  Mostrando {resultados.length} de {totalResultados}. Escribe para afinar.
+                </p>
+              )}
+              {resultados.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  title={a.nombre}
+                  onClick={() => {
+                    onSeleccionar(a);
+                    setTermino("");
+                    setAbierto(false);
+                  }}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "5px 8px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "transparent",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <span style={{ fontSize: ".78rem", lineHeight: 1.3, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {a.nombre}
+                    <span style={{ color: "var(--muted)", marginLeft: 6, fontSize: ".68rem" }}>{a.seccion}</span>
+                  </span>
+                  <span style={{ fontSize: ".74rem", color: "var(--muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {a.duracionDiasDefecto} d · {TIPO_ACTIVIDAD_LABEL[a.tipo] ?? a.tipo}
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ClienteSelector({
   clientes,
   valorInicial,
@@ -433,6 +555,13 @@ export function CotizacionForm({
   }
   function addActividad() {
     setCronograma((prev) => [...prev, { seccion: "", actividad: "", diaInicio: 1, duracionDias: 1, tipo: "sitio" }]);
+  }
+  function agregarActividadCatalogo(a: ActividadCatalogoBuscada) {
+    setCronograma((prev) => {
+      const diaInicio = prev.length === 0 ? 1 : Math.max(...prev.map((p) => p.diaInicio + p.duracionDias));
+      const tipo: TipoActividadCronograma = a.tipo === "taller" || a.tipo === "hito" ? a.tipo : "sitio";
+      return [...prev, { seccion: a.seccion, actividad: a.nombre, diaInicio, duracionDias: a.duracionDiasDefecto, tipo }];
+    });
   }
   function removeActividad(i: number) {
     setCronograma((prev) => prev.filter((_, idx) => idx !== i));
@@ -761,6 +890,9 @@ export function CotizacionForm({
           Día 1 = primer día laborable. Las actividades con la misma sección consecutivas se agrupan bajo un mismo
           encabezado (ej. PREPARACIÓN, OBRA, ENTREGA). Si no agregas ninguna actividad, el PDF omite esta sección.
         </p>
+        <div style={{ marginBottom: 10 }}>
+          <BuscadorActividades onSeleccionar={agregarActividadCatalogo} />
+        </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {/* Igual que en líneas: encabezado solo visual, se oculta en movil. Cada input lleva
               su propio aria-label — revisar ambos lugares si se agrega/quita una columna. */}

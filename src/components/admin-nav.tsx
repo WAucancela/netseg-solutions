@@ -33,6 +33,7 @@ const GRUPOS_ADMIN: { label: string | null; links: NavLink[] }[] = [
       { href: "/admin/solicitudes", label: "Solicitudes", icon: ClipboardCheckIcon },
       { href: "/admin/clientes", label: "Clientes", icon: BuildingIcon },
       { href: "/admin/cotizaciones", label: "Cotizaciones", icon: ReceiptIcon },
+      { href: "/admin/actividades", label: "Actividades (cronograma)", icon: ClipboardCheckIcon },
       { href: "/admin/facturas", label: "Facturas", icon: InvoiceIcon },
       { href: "/admin/contratos", label: "Contratos", icon: FileSignatureIcon },
     ],

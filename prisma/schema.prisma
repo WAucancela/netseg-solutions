@@ -417,6 +417,28 @@ model LineaCotizacion {
   @@index([cotizacionId])
 }
 
+// Catálogo de actividades frecuentes de cronograma (ver ActividadCronograma en
+// src/lib/cronograma.ts), para no escribir sección/actividad/duración desde cero en cada
+// cotización. Al elegir una del catálogo se copian sus valores a la cotización — no hay vínculo
+// en vivo, así que editar o borrar una entrada del catálogo no afecta cronogramas ya guardados.
+model ActividadCatalogo {
+  id                  String   @id @default(cuid())
+  // Código de CategoriaCodigo (src/lib/taxonomia.ts), o null para una actividad general
+  // aplicable a cualquier tipo de solución.
+  categoria           String?
+  seccion             String
+  nombre              String
+  duracionDiasDefecto Int      @default(1)
+  // "sitio" | "taller" | "hito" — mismo vocabulario que ActividadCronograma.tipo.
+  tipo                String   @default("sitio")
+  orden               Int      @default(0)
+  activo              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([categoria])
+}
+
 // ---------------------------------------------------------------------------
 // Inventario y compras
 // ---------------------------------------------------------------------------
