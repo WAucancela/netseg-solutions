@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { CATEGORIA_OPCIONES } from "@/lib/taxonomia";
 import { calcularPvp } from "@/lib/precios";
 import type { ProductoFormState } from "./actions";
@@ -34,6 +34,7 @@ export function ProductoForm({
   inicial?: ProductoInicial;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const zoomRef = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<string | null>(inicial?.imagenUrl ?? null);
   const [quitarImagen, setQuitarImagen] = useState(false);
   const [costoUnitario, setCostoUnitario] = useState(inicial?.costoUnitario?.toString() ?? "");
@@ -72,27 +73,48 @@ export function ProductoForm({
       <div className="field">
         <label>Foto del producto</label>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 88,
-              height: 88,
-              borderRadius: 10,
-              border: "1px solid var(--border)",
-              background: "var(--surface-2)",
-              overflow: "hidden",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            {preview && !quitarImagen ? (
-              // eslint-disable-next-line @next/next/no-img-element -- previsualización de archivo local (blob: URL) o imagen remota en Vercel Blob
-              <img src={preview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
+          {preview && !quitarImagen ? (
+            <button
+              type="button"
+              onClick={() => zoomRef.current?.showModal()}
+              aria-label="Ver foto más grande"
+              style={{ padding: 0, border: "1px solid var(--border)", borderRadius: 10, cursor: "zoom-in", flexShrink: 0, lineHeight: 0 }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- previsualización de archivo local (blob: URL) o imagen remota en Vercel Blob */}
+              <img src={preview} alt="" style={{ width: 88, height: 88, borderRadius: 9, objectFit: "cover", display: "block" }} />
+            </button>
+          ) : (
+            <div
+              style={{
+                width: 88,
+                height: 88,
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+                background: "var(--surface-2)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
               <span style={{ color: "var(--muted)", fontSize: ".72rem", textAlign: "center", padding: 6 }}>Sin foto</span>
-            )}
-          </div>
+            </div>
+          )}
+          {preview && !quitarImagen && (
+            <dialog
+              ref={zoomRef}
+              className="zoom-dialog"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) zoomRef.current?.close();
+              }}
+            >
+              <button type="button" className="zoom-dialog-close" onClick={() => zoomRef.current?.close()} aria-label="Cerrar">
+                ×
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element -- misma previsualización, a tamaño completo */}
+              <img src={preview} alt="" />
+            </dialog>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <input id="imagen" name="imagen" type="file" accept="image/*" onChange={onImagenChange} />
             {inicial?.imagenUrl && (

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
+import { ZoomableImage } from "@/components/zoomable-image";
 import { prisma } from "@/lib/prisma";
 import { calcularPvp } from "@/lib/precios";
 import { getMargenDefaultPct } from "@/lib/precios.server";
@@ -36,15 +36,7 @@ export default async function ProductoDetailPage({ params }: { params: Promise<{
     <div>
       <div className="admin-page-head">
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          {producto.imagenUrl && (
-            <Image
-              src={producto.imagenUrl}
-              alt={producto.nombre}
-              width={48}
-              height={48}
-              style={{ borderRadius: 8, objectFit: "cover", border: "1px solid var(--border)" }}
-            />
-          )}
+          {producto.imagenUrl && <ZoomableImage src={producto.imagenUrl} alt={producto.nombre} size={48} />}
           <h1>{producto.nombre}</h1>
         </div>
         <div style={{ display: "flex", gap: 10 }}>

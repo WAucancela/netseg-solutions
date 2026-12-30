@@ -1528,3 +1528,36 @@ a.stat-tile:hover {
     background-position: -100% 0;
   }
 }
+
+.zoom-dialog {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+.zoom-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.zoom-dialog img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
+  border-radius: 10px;
+}
+.zoom-dialog-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
