@@ -170,13 +170,13 @@ function BuscadorProductos({
             zIndex: 20,
             maxHeight: 320,
             overflowY: "auto",
-            padding: 6,
+            padding: 4,
           }}
         >
           {buscando ? (
-            <p style={{ color: "var(--muted)", fontSize: ".82rem", padding: 8 }}>Buscando...</p>
+            <p style={{ color: "var(--muted)", fontSize: ".78rem", padding: "6px 8px" }}>Buscando...</p>
           ) : resultados.length === 0 ? (
-            <p style={{ color: "var(--muted)", fontSize: ".82rem", padding: 8 }}>Sin resultados para &quot;{termino}&quot;.</p>
+            <p style={{ color: "var(--muted)", fontSize: ".78rem", padding: "6px 8px" }}>Sin resultados para &quot;{termino}&quot;.</p>
           ) : (
             resultados.map((r) => (
               <button
@@ -184,6 +184,7 @@ function BuscadorProductos({
                 type="button"
                 role="option"
                 aria-selected={false}
+                title={r.sku ? `${r.nombre} (${r.sku})` : r.nombre}
                 onClick={() => {
                   onSeleccionar(r);
                   setTermino("");
@@ -194,11 +195,11 @@ function BuscadorProductos({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  gap: 10,
+                  gap: 8,
                   width: "100%",
                   textAlign: "left",
-                  padding: "8px 10px",
-                  borderRadius: 8,
+                  padding: "5px 8px",
+                  borderRadius: 6,
                   border: "none",
                   background: "transparent",
                   cursor: "pointer",
@@ -206,15 +207,15 @@ function BuscadorProductos({
                 onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
               >
-                <span style={{ fontSize: ".86rem" }}>
+                <span style={{ fontSize: ".78rem", lineHeight: 1.3, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {r.nombre}
                   {r.sku && (
-                    <span className="mono" style={{ color: "var(--muted)", marginLeft: 8, fontSize: ".78rem" }}>
+                    <span className="mono" style={{ color: "var(--muted)", marginLeft: 6, fontSize: ".68rem" }}>
                       {r.sku}
                     </span>
                   )}
                 </span>
-                <span style={{ fontSize: ".78rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: ".74rem", color: "var(--muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {r.costoUnitario === null ? "—" : fmt(Number(precioSugerido(r, margenDefaultPct)))}
                 </span>
               </button>
