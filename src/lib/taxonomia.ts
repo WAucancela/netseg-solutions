@@ -38,7 +38,7 @@ export const CATEGORIA_OPCIONES = Object.entries(CATEGORIAS).map(([codigo, etiqu
  * sin clasificar): sus productos nunca copian foto a una línea de cotización, aunque la tengan
  * en Inventario, para que el PDF no mezcle canaletas/cables/servicios con equipos reales.
  */
-const CATEGORIAS_SIN_FOTO_COTIZACION: ReadonlySet<CategoriaCodigo> = new Set(["CAB", "MOB", "LIC", "OTR"]);
+const CATEGORIAS_SIN_FOTO_COTIZACION: ReadonlySet<CategoriaCodigo> = new Set(["CAB", "MOB", "LIC", "OTR", "FIB"]);
 
 export function mostrarFotoEnCotizacion(categoria: string): boolean {
   return !CATEGORIAS_SIN_FOTO_COTIZACION.has(categoria as CategoriaCodigo);
