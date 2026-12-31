@@ -134,6 +134,7 @@ export async function guardarCotizacion(
   const validezOferta = String(formData.get("validezOferta") ?? "").trim();
   const criterioCalculo = String(formData.get("criterioCalculo") ?? "").trim();
   const notasTerminos = String(formData.get("notasTerminos") ?? "").trim();
+  const formaPagoTexto = String(formData.get("formaPagoTexto") ?? "").trim();
   const notas = String(formData.get("notas") ?? "").trim();
   const lineas = parseLineas(String(formData.get("lineasJson") ?? "[]"));
   let cronogramaCrudo: unknown = [];
@@ -166,6 +167,7 @@ export async function guardarCotizacion(
     validezOferta: validezOferta || null,
     criterioCalculo: criterioCalculo || null,
     notasTerminos: notasTerminos || null,
+    formaPagoTexto: formaPagoTexto || null,
     cronogramaJson: cronograma.length > 0 ? cronograma : Prisma.JsonNull,
     notas: notas || null,
   };
@@ -264,6 +266,7 @@ export async function duplicarCotizacion(id: string) {
         validezOferta: origen.validezOferta,
         criterioCalculo: origen.criterioCalculo,
         notasTerminos: origen.notasTerminos,
+        formaPagoTexto: origen.formaPagoTexto,
         cronogramaJson: origen.cronogramaJson === null ? Prisma.JsonNull : origen.cronogramaJson,
         notas: origen.notas,
         lineas: {

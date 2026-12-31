@@ -368,6 +368,9 @@ model Cotizacion {
   validezOferta         String?
   criterioCalculo       String?
   notasTerminos         String?
+  // Reemplaza el texto de "Forma de pago" de la plantilla global solo para esta cotización; si es
+  // null, el PDF usa Configuracion.formaPagoTexto como siempre.
+  formaPagoTexto        String?
   cronogramaJson        Json?
   notas                 String?
   // Seguimiento del envío al cliente y su respuesta (aceptar/rechazar) desde el portal.
@@ -437,6 +440,22 @@ model ActividadCatalogo {
   updatedAt           DateTime @updatedAt
 
   @@index([categoria])
+}
+
+// Frases reutilizables para los campos de texto libre de cotización ("Notas adicionales" y
+// "Forma de pago"), para elegirlas en vez de escribirlas cada vez. Al insertar una se copia el
+// texto tal cual al campo de la cotización — no hay vínculo en vivo, editable libremente después.
+model FraseCotizacion {
+  id        String   @id @default(cuid())
+  // "nota" | "forma_pago"
+  tipo      String
+  texto     String
+  orden     Int      @default(0)
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tipo])
 }
 
 // ---------------------------------------------------------------------------

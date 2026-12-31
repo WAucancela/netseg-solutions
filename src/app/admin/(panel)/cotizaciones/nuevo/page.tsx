@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { guardarCotizacion } from "../actions";
 import { CotizacionForm } from "../cotizacion-form";
 import { getMargenDefaultPct } from "@/lib/precios.server";
+import { listarFrases } from "../../frases-cotizacion/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,11 @@ export default async function NuevaCotizacionPage({
   searchParams: Promise<{ clienteId?: string; solicitudId?: string }>;
 }) {
   const { clienteId, solicitudId } = await searchParams;
-  const [clientes, margenDefaultPct] = await Promise.all([
+  const [clientes, margenDefaultPct, frasesNota, frasesFormaPago] = await Promise.all([
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     getMargenDefaultPct(),
+    listarFrases("nota"),
+    listarFrases("forma_pago"),
   ]);
 
   return (
@@ -27,6 +30,8 @@ export default async function NuevaCotizacionPage({
         clientePreseleccionado={clienteId}
         solicitudIdPreseleccionado={solicitudId}
         margenDefaultPct={margenDefaultPct}
+        frasesNota={frasesNota}
+        frasesFormaPago={frasesFormaPago}
       />
     </div>
   );

@@ -73,7 +73,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       contacto: configuracion?.empresaContacto ?? "info@netsegsolutions.ec",
       ciudad: configuracion?.empresaCiudad ?? "Guayaquil, Ecuador",
       garantiaTexto: configuracion?.garantiaTexto ?? "",
-      formaPagoTexto: configuracion?.formaPagoTexto ?? "",
+      formaPagoTexto: cotizacion.formaPagoTexto ?? configuracion?.formaPagoTexto ?? "",
       requisitosTexto: configuracion?.requisitosTexto ?? "",
       alcanceTexto: configuracion?.alcanceTexto ?? "",
     },

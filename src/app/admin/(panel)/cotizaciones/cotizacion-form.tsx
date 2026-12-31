@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { buscarProductos, type CotizacionFormState, type ProductoBuscado } from "./actions";
 import { buscarActividades, type ActividadCatalogoBuscada } from "../actividades/actions";
+import type { FraseBuscada } from "../frases-cotizacion/actions";
 import type { ActividadCronograma, TipoActividadCronograma } from "@/lib/cronograma";
 import { ArrowUpIcon, ArrowDownIcon } from "@/components/admin-icons";
 import { lineaInputStyle } from "@/lib/form-styles";
@@ -36,6 +37,7 @@ type CotizacionInicial = {
   validezOferta: string | null;
   criterioCalculo: string | null;
   notasTerminos: string | null;
+  formaPagoTexto: string | null;
   cronograma: ActividadCronograma[];
   notas: string | null;
   lineas: Linea[];
@@ -391,6 +393,41 @@ function BuscadorActividades({ onSeleccionar }: { onSeleccionar: (a: ActividadCa
   );
 }
 
+function InsertarFrase({ frases, textareaRef }: { frases: FraseBuscada[]; textareaRef: React.RefObject<HTMLTextAreaElement | null> }) {
+  const [seleccion, setSeleccion] = useState("");
+
+  if (frases.length === 0) return null;
+
+  function insertar() {
+    const frase = frases.find((f) => f.id === seleccion);
+    const textarea = textareaRef.current;
+    if (!frase || !textarea) return;
+    textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\n${frase.texto}` : frase.texto;
+    setSeleccion("");
+  }
+
+  return (
+    <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+      <select
+        aria-label="Insertar una frase frecuente"
+        value={seleccion}
+        onChange={(e) => setSeleccion(e.target.value)}
+        style={{ fontSize: ".8rem", flex: 1 }}
+      >
+        <option value="">Insertar frase frecuente...</option>
+        {frases.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.texto.length > 90 ? `${f.texto.slice(0, 90)}…` : f.texto}
+          </option>
+        ))}
+      </select>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={!seleccion} onClick={insertar}>
+        Agregar
+      </button>
+    </div>
+  );
+}
+
 function ClienteSelector({
   clientes,
   valorInicial,
@@ -492,6 +529,8 @@ export function CotizacionForm({
   esNuevaVersion,
   inicial,
   margenDefaultPct,
+  frasesNota = [],
+  frasesFormaPago = [],
 }: {
   action: (prevState: CotizacionFormState, formData: FormData) => Promise<CotizacionFormState>;
   clientes: { id: string; razonSocial: string }[];
@@ -500,9 +539,13 @@ export function CotizacionForm({
   esNuevaVersion?: boolean;
   inicial?: CotizacionInicial;
   margenDefaultPct: number;
+  frasesNota?: FraseBuscada[];
+  frasesFormaPago?: FraseBuscada[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const solicitudId = inicial?.solicitudId ?? solicitudIdPreseleccionado ?? "";
+  const notasTerminosRef = useRef<HTMLTextAreaElement>(null);
+  const formaPagoRef = useRef<HTMLTextAreaElement>(null);
   const [lineas, setLineas] = useState<Linea[]>(
     inicial?.lineas && inicial.lineas.length > 0
       ? inicial.lineas
@@ -982,8 +1025,15 @@ export function CotizacionForm({
       </div>
 
       <div className="field" style={{ marginTop: 14 }}>
+        <label htmlFor="formaPagoTexto">Forma de pago (opcional, reemplaza la plantilla fija solo en esta cotización)</label>
+        <textarea id="formaPagoTexto" name="formaPagoTexto" defaultValue={inicial?.formaPagoTexto ?? ""} rows={2} ref={formaPagoRef} />
+        <InsertarFrase frases={frasesFormaPago} textareaRef={formaPagoRef} />
+      </div>
+
+      <div className="field" style={{ marginTop: 14 }}>
         <label htmlFor="notasTerminos">Notas adicionales a los términos (opcional, se suman a la plantilla fija)</label>
-        <textarea id="notasTerminos" name="notasTerminos" defaultValue={inicial?.notasTerminos ?? ""} rows={2} />
+        <textarea id="notasTerminos" name="notasTerminos" defaultValue={inicial?.notasTerminos ?? ""} rows={2} ref={notasTerminosRef} />
+        <InsertarFrase frases={frasesNota} textareaRef={notasTerminosRef} />
       </div>
 
       <div className="field" style={{ marginTop: 14 }}>

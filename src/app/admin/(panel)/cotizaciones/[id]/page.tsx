@@ -12,6 +12,7 @@ import { formatFechaHora } from "@/lib/dates";
 import { EnviarCotizacionButton } from "./enviar-cotizacion-button";
 import { AdjuntosCotizacion } from "./adjuntos-cotizacion";
 import { getMargenDefaultPct } from "@/lib/precios.server";
+import { listarFrases } from "../../frases-cotizacion/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function CotizacionDetailPage({
 }) {
   const { id } = await params;
   const { guardado, error } = await searchParams;
-  const [cotizacion, clientes, facturaExistente, margenDefaultPct] = await Promise.all([
+  const [cotizacion, clientes, facturaExistente, margenDefaultPct, frasesNota, frasesFormaPago] = await Promise.all([
     prisma.cotizacion.findUnique({
       where: { id },
       include: {
@@ -38,6 +39,8 @@ export default async function CotizacionDetailPage({
     prisma.cliente.findMany({ orderBy: { razonSocial: "asc" } }),
     prisma.factura.findUnique({ where: { cotizacionId: id } }),
     getMargenDefaultPct(),
+    listarFrases("nota"),
+    listarFrases("forma_pago"),
   ]);
   if (!cotizacion) notFound();
 
@@ -187,6 +190,8 @@ export default async function CotizacionDetailPage({
         action={guardarCotizacion.bind(null, cotizacion.id)}
         clientes={clientes}
         margenDefaultPct={margenDefaultPct}
+        frasesNota={frasesNota}
+        frasesFormaPago={frasesFormaPago}
         esNuevaVersion={esUltimaVersion && cotizacion.estado !== "BORRADOR"}
         inicial={{
           clienteId: cotizacion.clienteId,
@@ -204,6 +209,7 @@ export default async function CotizacionDetailPage({
           validezOferta: cotizacion.validezOferta,
           criterioCalculo: cotizacion.criterioCalculo,
           notasTerminos: cotizacion.notasTerminos,
+          formaPagoTexto: cotizacion.formaPagoTexto,
           cronograma: parseCronograma(cotizacion.cronogramaJson),
           notas: cotizacion.notas,
           lineas: cotizacion.lineas.map((l) => ({
